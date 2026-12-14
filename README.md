@@ -20,6 +20,12 @@ node apps/solana-trade-guard/server.mjs
 The full description, the decision rule, how the CoinGecko API and Solana are used, and the stated limits are in
 [apps/solana-trade-guard/README.md](apps/solana-trade-guard/README.md).
 
+## Screenshots
+
+| Landing and decision rule | Live check: Go with its sources | Phone, dark |
+|--|--|--|
+| ![Landing](docs/screenshots/ward-light-desktop.jpg) | ![Try it](docs/screenshots/ward-try-it-go.jpg) | ![Phone](docs/screenshots/ward-dark-mobile.jpg) |
+
 ## Layout
 
 - `apps/solana-trade-guard/` the guard: HTTP server, MCP endpoint (`/mcp`) and stdio MCP server
