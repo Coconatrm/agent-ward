@@ -4,6 +4,20 @@ const sideInput = document.querySelector('#side')
 const sizeInput = document.querySelector('#size-usd')
 const submitButton = document.querySelector('#check-button')
 const result = document.querySelector('#result')
+// Theme control (owner 2026-12-14): light or dark only. The first visit shows the system's theme; a click switches and is remembered.
+const themeButton = document.querySelector('#theme-toggle')
+function currentTheme () {
+  try { const value = localStorage.getItem('theme'); if (value === 'light' || value === 'dark') return value } catch {}
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+function applyTheme (value) {
+  document.documentElement.dataset.theme = value
+  themeButton.textContent = 'Theme: ' + value
+  try { localStorage.setItem('theme', value) } catch {}
+}
+themeButton.textContent = 'Theme: ' + currentTheme()
+themeButton.addEventListener('click', () => applyTheme(currentTheme() === 'dark' ? 'light' : 'dark'))
+
 function element(tag, className, text) {
   const node = document.createElement(tag)
   if (className) node.className = className

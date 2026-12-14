@@ -119,6 +119,8 @@ footer { padding: 28px 0 36px; color: var(--muted-text); font-size: 12px; }foote
 /* Unknown is neither good nor bad: a neutral grey, readable on both backgrounds. */
 :root { --verdict-neutral: #6b6b6b; }
 @media (prefers-color-scheme: dark) { :root { --verdict-neutral: #a3a3a3; } }
+html[data-theme="light"] { --verdict-neutral: #6b6b6b; }
+html[data-theme="dark"] { --verdict-neutral: #a3a3a3; }
 /* Stacked on a phone the result sits under the form; keep room for a full answer so the footer does not jump. */
 @media (max-width: 720px) { .result { min-height: 620px; } }
 
