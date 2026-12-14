@@ -21,40 +21,6 @@
   </header>
 
   <main>
-    <section aria-labelledby="verdicts-title">
-      <div class="section-heading">
-        <p class="kicker">Decision rule</p>
-        <h2 id="verdicts-title">Four verdicts, no guesswork</h2>
-      </div>
-      <div class="verdict-list">
-        <p class="verdict-row verdict-go"><span class="verdict-stamp">go</span><span>The quote is within the limits: trade.</span></p>
-        <p class="verdict-row verdict-no-go"><span class="verdict-stamp">no_go</span><span>The cost is above the 1% soft limit: do not trade now.</span></p>
-        <p class="verdict-row verdict-block"><span class="verdict-stamp">block</span><span>The quote and market disagree past the 3% hard limit, the trade exceeds 2% of pool liquidity, the pool has less than $10,000 or no recent activity, the data is over 300 seconds old, Jupiter has no route, or the mint is unsafe.</span></p>
-        <p class="verdict-row verdict-unknown"><span class="verdict-stamp">unknown</span><span>Data is missing, stale or failed: do not trade.</span></p>
-      </div>
-    </section>
-
-    <section aria-labelledby="connect-title">
-      <div class="section-heading">
-        <p class="kicker">Three steps</p>
-        <h2 id="connect-title">Connect your agent</h2>
-      </div>
-      <div class="snippet-grid">
-        <article class="snippet-card">
-          <div class="snippet-head"><h3>MCP client config</h3><button class="copy-button" type="button" data-copy="mcp-config">Copy</button></div>
-          <pre><code id="mcp-config">{"mcpServers":{"agent-ward":{"url":"https://agentward.trade/mcp"}}}</code></pre>
-        </article>
-        <article class="snippet-card">
-          <div class="snippet-head"><h3>Tool signature</h3><button class="copy-button" type="button" data-copy="tool-signature">Copy</button></div>
-          <pre><code id="tool-signature">check_trade(token, side, size_usd, wallet?)</code></pre>
-        </article>
-        <article class="snippet-card">
-          <div class="snippet-head"><h3>HTTP check</h3><button class="copy-button" type="button" data-copy="curl-example">Copy</button></div>
-          <pre><code id="curl-example">curl "https://agentward.trade/api/check?token=&lt;mint&gt;&amp;side=buy&amp;size_usd=1000"</code></pre>
-        </article>
-      </div>
-    </section>
-
     <section aria-labelledby="try-title">
       <div class="section-heading">
         <p class="kicker">Live check</p>
@@ -98,6 +64,41 @@
         </div>
       </div>
     </section>
+
+    <section aria-labelledby="verdicts-title">
+      <div class="section-heading">
+        <p class="kicker">Decision rule</p>
+        <h2 id="verdicts-title">Four verdicts, no guesswork</h2>
+      </div>
+      <div class="verdict-list">
+        <p class="verdict-row verdict-go"><span class="verdict-stamp">go</span><span>The quote is within the limits: trade.</span></p>
+        <p class="verdict-row verdict-no-go"><span class="verdict-stamp">no_go</span><span>The cost is above the 1% soft limit: do not trade now.</span></p>
+        <p class="verdict-row verdict-block"><span class="verdict-stamp">block</span><span>The quote and market disagree past the 3% hard limit, the trade exceeds 2% of pool liquidity, the pool has less than $10,000 or no recent activity, the data is over 300 seconds old, Jupiter has no route, or the mint is unsafe.</span></p>
+        <p class="verdict-row verdict-unknown"><span class="verdict-stamp">unknown</span><span>Data is missing, stale or failed: do not trade.</span></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="connect-title">
+      <div class="section-heading">
+        <p class="kicker">Three steps</p>
+        <h2 id="connect-title">Connect your agent</h2>
+      </div>
+      <div class="snippet-grid">
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>MCP client config</h3><button class="copy-button" type="button" data-copy="mcp-config">Copy</button></div>
+          <pre><code id="mcp-config">{"mcpServers":{"agent-ward":{"url":"https://agentward.trade/mcp"}}}</code></pre>
+        </article>
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>Tool signature</h3><button class="copy-button" type="button" data-copy="tool-signature">Copy</button></div>
+          <pre><code id="tool-signature">check_trade(token, side, size_usd, wallet?)</code></pre>
+        </article>
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>HTTP check</h3><button class="copy-button" type="button" data-copy="curl-example">Copy</button></div>
+          <pre><code id="curl-example">curl "https://agentward.trade/api/check?token=&lt;mint&gt;&amp;side=buy&amp;size_usd=1000"</code></pre>
+        </article>
+      </div>
+    </section>
+
   </main>
 
   <footer>

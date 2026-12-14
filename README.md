@@ -17,6 +17,8 @@ Run it locally with Node 20 or later, no npm install:
 node apps/solana-trade-guard/server.mjs
 ```
 
+A recorded run of an LLM agent that calls the guard before five orders, and stops on a block: [apps/solana-trade-guard/docs/agent-transcript.md](apps/solana-trade-guard/docs/agent-transcript.md).
+
 The full description, the decision rule, how the CoinGecko API and Solana are used, and the stated limits are in
 [apps/solana-trade-guard/README.md](apps/solana-trade-guard/README.md).
 

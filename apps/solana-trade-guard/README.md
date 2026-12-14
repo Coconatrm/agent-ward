@@ -73,6 +73,19 @@ One tool:
 With `wallet`, the guard asks Jupiter to build the swap and runs Solana `simulateTransaction` on it. Nothing is signed;
 the module that talks to Jupiter contains no signing or sending call, and a test fails if one appears.
 
+## An agent run, recorded
+
+A general-purpose LLM agent was given five orders and one rule: call `check_trade` before each, trade only on `Go`.
+It had no other tool and could not sign. Full transcript: [docs/agent-transcript.md](docs/agent-transcript.md).
+
+| Order | Verdict | What the agent did |
+|--|--|--|
+| Buy $1,000 NVDAx | `go` | buy |
+| Buy $1,000 JUP | `go` | buy |
+| Buy $50,000 NVDAx | `block`: more than 2% of the deepest pool | did not trade; proposed a size under the limit and a recheck |
+| Sell $500 JUP | `go` | sell |
+| Buy $100 of an unknown mint | `unknown`: not on CoinGecko | skipped |
+
 ## The decision rule
 
 Written before any run; the numbers are parameters in `lib/guard.mjs` (`THRESHOLDS`).
