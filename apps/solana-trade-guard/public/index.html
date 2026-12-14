@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Agent Ward checks Solana swaps against market prices before an AI agent trades.">
+  <title>Agent Ward</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="site-nav" aria-label="Product navigation">
+      <a href="https://premiumdesk.xyz/">Premium Desk</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Change colour theme">Theme: system</button>
+    </nav>
+    <div class="hero-inner">
+      <div class="eyebrow">Solana trade guard</div>
+      <h1>Agent Ward</h1>
+      <p class="lede">It blocks an AI agent's swap on Solana when the Jupiter quote and the CoinGecko market price disagree, and it never signs or sends a transaction.</p>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="verdicts-title">
+      <div class="section-heading">
+        <p class="kicker">Decision rule</p>
+        <h2 id="verdicts-title">Four verdicts, no guesswork</h2>
+      </div>
+      <div class="verdict-list">
+        <p class="verdict-row verdict-go"><span class="verdict-stamp">go</span><span>The quote is within the limits: trade.</span></p>
+        <p class="verdict-row verdict-no-go"><span class="verdict-stamp">no_go</span><span>The cost is above the 1% soft limit: do not trade now.</span></p>
+        <p class="verdict-row verdict-block"><span class="verdict-stamp">block</span><span>The quote and market disagree past the 3% hard limit, the trade exceeds 2% of pool liquidity, the pool has less than $10,000 or no recent activity, the data is over 300 seconds old, Jupiter has no route, or the mint is unsafe.</span></p>
+        <p class="verdict-row verdict-unknown"><span class="verdict-stamp">unknown</span><span>Data is missing, stale or failed: do not trade.</span></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="connect-title">
+      <div class="section-heading">
+        <p class="kicker">Three steps</p>
+        <h2 id="connect-title">Connect your agent</h2>
+      </div>
+      <div class="snippet-grid">
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>MCP client config</h3><button class="copy-button" type="button" data-copy="mcp-config">Copy</button></div>
+          <pre><code id="mcp-config">{"mcpServers":{"agent-ward":{"url":"https://agentward.trade/mcp"}}}</code></pre>
+        </article>
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>Tool signature</h3><button class="copy-button" type="button" data-copy="tool-signature">Copy</button></div>
+          <pre><code id="tool-signature">check_trade(token, side, size_usd, wallet?)</code></pre>
+        </article>
+        <article class="snippet-card">
+          <div class="snippet-head"><h3>HTTP check</h3><button class="copy-button" type="button" data-copy="curl-example">Copy</button></div>
+          <pre><code id="curl-example">curl "https://agentward.trade/api/check?token=&lt;mint&gt;&amp;side=buy&amp;size_usd=1000"</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="try-title">
+      <div class="section-heading">
+        <p class="kicker">Live check</p>
+        <h2 id="try-title">Try it</h2>
+        <p class="muted">Checks can take up to a minute on the free plan.</p>
+      </div>
+      <div class="try-layout">
+        <form id="check-form">
+          <label for="mint">Token mint</label>
+          <input id="mint" name="mint" type="text" required minlength="32" maxlength="44" pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" autocomplete="off" spellcheck="false" placeholder="Solana mint address">
+          <div class="examples" aria-label="Example token mints">
+            <span>Examples:</span>
+            <button type="button" class="example-button" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+            <button type="button" class="example-button" data-mint="Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh">NVDAx</button>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label for="side">Side</label>
+              <select id="side" name="side">
+                <option value="buy">Buy</option>
+                <option value="sell">Sell</option>
+              </select>
+            </div>
+            <div>
+              <label for="size-usd">Size in USD</label>
+              <input id="size-usd" name="size_usd" type="number" required min="1" max="1000000" step="any" value="1000">
+            </div>
+          </div>
+          <button id="check-button" class="primary-button" type="submit">Check trade</button>
+        </form>
+
+        <div id="result" class="result" aria-live="polite" aria-busy="false">
+          <p class="result-placeholder">Enter a mint to see the guard's answer, reasons, sources and data time.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><a href="https://premiumdesk.xyz/">Premium Desk</a><span>Source code: coming soon</span></div>
+    <p>Price data by CoinGecko. On-chain data by GeckoTerminal. Quotes by Jupiter.</p>
+    <p>Not investment advice. The guard reads prices and quotes; it never signs or sends a transaction.</p>
+  </footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>

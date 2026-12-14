@@ -1,0 +1,4 @@
+data/
+.env
+# Recorded real API responses stay local (owner decision 12.12); tests use synthetic fixtures.
+fixtures/

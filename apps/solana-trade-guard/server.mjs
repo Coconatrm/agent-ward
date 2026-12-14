@@ -1,0 +1,237 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRuntime, guardModeFromEnv } from './lib/build.mjs'
+import { createMcpHandler, errorResponse } from './lib/mcp.mjs'
+import { clientKey, createGate, createRateLimiter } from '../solana-common/lib/limits.mjs'
+import { versionAssetUrls } from '../solana-common/lib/asset-version.mjs'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const BODY_LIMIT = 64 * 1024
+const STATIC_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+const STATIC_ASSETS = Object.freeze({
+  // The page names its script and stylesheet with a content hash, so no cache can pair new HTML with old assets.
+  index: Object.freeze({ body: Buffer.from(versionAssetUrls(fs.readFileSync(path.join(HERE, 'public', 'index.html'), 'utf8'), {
+    '/style.css': fs.readFileSync(path.join(HERE, 'public', 'style.css')),
+    '/app.js': fs.readFileSync(path.join(HERE, 'public', 'app.js')),
+    '/theme.js': fs.readFileSync(path.join(HERE, 'public', 'theme.js'))
+  })), type: 'text/html; charset=utf-8' }),
+  style: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'style.css')), type: 'text/css; charset=utf-8' }),
+  app: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'app.js')), type: 'text/javascript; charset=utf-8' }),
+  theme: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'theme.js')), type: 'text/javascript; charset=utf-8' }),
+  martianMono: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'fonts', 'martian-mono-latin.woff2')), type: 'font/woff2' })
+})
+const STATIC_ROUTES = Object.freeze({
+  '/': STATIC_ASSETS.index,
+  '/index.html': STATIC_ASSETS.index,
+  '/style.css': STATIC_ASSETS.style,
+  '/app.js': STATIC_ASSETS.app,
+  '/theme.js': STATIC_ASSETS.theme,
+  '/fonts/martian-mono-latin.woff2': STATIC_ASSETS.martianMono
+})
+
+const send = (res, code, body, headers = {}) => {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers })
+  res.end(body == null ? '' : JSON.stringify(body))
+}
+const unknown = (error, answer) => ({ error, verdict: 'unknown', answer })
+
+const sendStatic = (req, res, asset) => {
+  res.writeHead(200, {
+    'content-type': asset.type,
+    'content-length': String(asset.body.length),
+    'cache-control': 'no-store',
+    'content-security-policy': STATIC_CSP,
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer'
+  })
+  res.end(req.method === 'HEAD' ? undefined : asset.body)
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    let settled = false
+    req.on('data', (chunk) => {
+      if (settled) return
+      size += chunk.length
+      if (size > BODY_LIMIT) {
+        settled = true
+        resolve({ tooLarge: true, text: '' })
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => { if (!settled) resolve({ tooLarge: false, text: Buffer.concat(chunks).toString('utf8') }) })
+    req.on('error', reject)
+  })
+}
+
+export function createGuardServer({ env = process.env, fetchImpl = fetch, fixturesDir = path.join(HERE, 'fixtures'), now = Date.now, guard: providedGuard = null } = {}) {
+  const mode = guardModeFromEnv(env)
+  const runtime = createRuntime({ env, mode, here: HERE, fixturesDir, fetchImpl, now })
+  const { cg, recordedAt } = runtime
+  const guard = providedGuard || runtime.guard
+  const handleMcp = createMcpHandler({ guard })
+  const rateValue = Number(env.GUARD_RATE_PER_MIN)
+  const maxValue = Number(env.GUARD_MAX_CONCURRENT)
+  const limiter = createRateLimiter({ perMinute: Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 30, now })
+  const gate = createGate({ max: Number.isInteger(maxValue) && maxValue > 0 ? maxValue : 4 })
+  const checkTrade = (input) => {
+    let task
+    try {
+      task = guard.checkTrade(input)
+    } catch {
+      console.error('trade guard check failed')
+      return Promise.resolve({
+        verdict: 'unknown',
+        answer: 'Unknown: the guard hit an internal error, so this trade was not checked.'
+      })
+    }
+    const response = Promise.resolve(task).catch(() => {
+      console.error('trade guard check failed')
+      return {
+        verdict: 'unknown',
+        answer: 'Unknown: the guard hit an internal error, so this trade was not checked.'
+      }
+    })
+    if (task?.settled) response.settled = task.settled
+    return response
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      let url
+      try {
+        url = new URL(req.url, 'http://guard.invalid')
+      } catch {
+        return send(res, 400, unknown('bad_request_target', 'Unknown: request target is not valid.'))
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && Object.hasOwn(STATIC_ROUTES, url.pathname)) {
+        return sendStatic(req, res, STATIC_ROUTES[url.pathname])
+      }
+      const limited = () => {
+        const taken = limiter.take(clientKey(req))
+        if (taken.ok) return false
+        send(res, 429, unknown('rate_limited', `Unknown: too many checks from this client; retry in ${taken.retry_after_s} seconds.`), { 'retry-after': String(taken.retry_after_s) })
+        return true
+      }
+      const gatedCheck = async (input) => {
+        const result = await gate.run(() => checkTrade(input))
+        return result?.busy === true ? null : result
+      }
+      if (req.method === 'GET' && url.pathname === '/api/health') {
+        return send(res, 200, { ok: true, mode, plan: cg.plan, ...(mode === 'replay' ? { recorded_at: recordedAt } : {}) })
+      }
+      if (req.method === 'GET' && url.pathname === '/api/check') {
+        if (limited()) return
+        const size = url.searchParams.has('size_usd') ? Number(url.searchParams.get('size_usd')) : null
+        const result = await gatedCheck({
+          token: url.searchParams.get('token'),
+          side: url.searchParams.get('side'),
+          size_usd: size,
+          wallet: url.searchParams.get('wallet') || null
+        })
+        if (!result) return send(res, 503, unknown('busy', 'Unknown: the guard is busy; retry shortly.'))
+        return send(res, 200, result)
+      }
+      if (req.method === 'POST' && (url.pathname === '/api/check' || url.pathname === '/mcp')) {
+        const raw = await readBody(req)
+        if (raw.tooLarge) {
+          res.once('finish', () => req.destroy())
+          return send(res, 413, unknown('request_too_large', 'Unknown: request body is too large.'))
+        }
+        let body
+        try { body = JSON.parse(raw.text) } catch {
+          if (url.pathname === '/api/check') return send(res, 400, unknown('bad_json', 'Unknown: request body is not valid JSON.'))
+          return send(res, 200, errorResponse(null, -32700, 'Parse error'))
+        }
+        if (url.pathname === '/api/check') {
+          if (limited()) return
+          const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {}
+          const result = await gatedCheck(input)
+          if (!result) return send(res, 503, unknown('busy', 'Unknown: the guard is busy; retry shortly.'))
+          return send(res, 200, result)
+        }
+        try {
+          const toolCallCount = Array.isArray(body)
+            ? body.filter((item) => item && typeof item === 'object' && !Array.isArray(item) && item.method === 'tools/call').length
+            : body?.method === 'tools/call' ? 1 : 0
+          // JSON-RPC: notifications (no id) never get a response, errors included.
+          const batchErrors = (code, message) => body.filter((item) => item && typeof item === 'object' && item.id !== undefined).map((item) => errorResponse(item.id, code, message))
+          if (Array.isArray(body) && toolCallCount > 1) {
+            return send(res, 200, batchErrors(-32600, 'one tools/call per request'))
+          }
+          const toolCall = toolCallCount > 0
+          if (toolCall) {
+            const taken = limiter.take(clientKey(req), toolCallCount)
+            if (!taken.ok) {
+              if (Array.isArray(body)) return send(res, 429, batchErrors(-32000, 'rate limited'), { 'retry-after': String(taken.retry_after_s) })
+              return send(res, 200, errorResponse(body?.id, -32000, 'rate limited'))
+            }
+          }
+          const reply = toolCall ? await gate.run(() => handleMcp(body)) : await handleMcp(body)
+          if (reply?.busy === true) return send(res, 200, errorResponse(body?.id, -32000, 'busy'))
+          return send(res, reply.status, reply.body)
+        } catch {
+          if (body && typeof body === 'object' && !Array.isArray(body) && !Object.hasOwn(body, 'id')) {
+            return send(res, 202, null)
+          }
+          return send(res, 200, errorResponse(body?.id, -32603, 'internal error'))
+        }
+      }
+      if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/mcp') {
+        return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
+      }
+      return send(res, 404, unknown('not_found', 'Unknown: request path was not found.'))
+    } catch {
+      return send(res, 500, unknown('internal', 'Unknown: the server hit an internal error.'))
+    }
+  })
+  server.requestTimeout = 30_000
+  server.headersTimeout = 15_000
+  server.guardMode = mode
+  server.recordedAt = recordedAt
+  return server
+}
+
+export function listenGuardServer(server, { port, host, log = console.log, writeError = (line) => process.stderr.write(line + '\n') } = {}) {
+  const startupError = (error) => {
+    writeError(`trade guard startup failed: ${error?.code || error?.message || 'unknown error'}`)
+    process.exitCode = 1
+  }
+  const serverError = (error) => {
+    writeError(`trade guard server error: ${error?.code || error?.message || 'unknown error'}`)
+  }
+  server.once('error', startupError)
+  server.once('listening', () => {
+    server.removeListener('error', startupError)
+    server.on('error', serverError)
+    log(`trade guard on http://${host}:${port} (${server.guardMode})`)
+  })
+  server.listen(port, host)
+  return server
+}
+
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (invokedDirectly) {
+  // A .env beside this file is loaded when present (Node 20.12+ process.loadEnvFile). Variables already set in the
+  // environment win: loadEnvFile does not overwrite them. Nothing from it is ever printed.
+  const ENV_FILE = path.join(HERE, '.env')
+  if (fs.existsSync(ENV_FILE) && typeof process.loadEnvFile === 'function') {
+    try { process.loadEnvFile(ENV_FILE) } catch (_) { console.error('could not read .env (values not shown)') }
+  }
+
+  const env = process.env
+  try {
+    const server = createGuardServer({ env })
+    const port = Number(env.PORT) || 8788
+    const host = env.HOST || '127.0.0.1'
+    listenGuardServer(server, { port, host })
+  } catch (error) {
+    process.stderr.write(String(error?.message || 'trade guard startup failed') + '\n')
+    process.exitCode = 1
+  }
+}
