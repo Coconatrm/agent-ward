@@ -96,6 +96,30 @@ html[data-theme="dark"] {
   --premium-positive: #ff9a68;
   --premium-negative: #65b9ee;
 }
+html[data-theme="linen"] {
+  color-scheme: light;
+  --background: #f5eee8;
+  --surface: #fbf7f3;
+  --text: #3e3835;
+  --muted-text: #675e58;
+  --border: #d6c9bf;
+  --accent: #8f5440;
+  --accent-text: #fbf7f3;
+  --fill: #f3c4aa;
+  --fill-text: #3e3835;
+  --gain: #3b7158;
+  --warn-text: #7d5f27;
+  --flag-red: #fbf7f3;
+  --flag-red-bg: #9c4f48;
+  --flag-amber: #3e3835;
+  --flag-amber-bg: #ead0a8;
+  --flag-ok: #fbf7f3;
+  --flag-ok-bg: #46735e;
+  --flag-info: #fbf7f3;
+  --flag-info-bg: #52708b;
+  --premium-positive: #94503b;
+  --premium-negative: #456883;
+}
 /* shared-theme-tokens:end */
 
 @font-face { font-family: "Martian Mono"; src: url("/fonts/martian-mono-latin.woff2") format("woff2"); font-display: swap; }
@@ -193,3 +217,18 @@ main section.demo { padding: 44px 0 40px; }
 
 /* Scrollbars in the theme's own colours: a muted thumb over whatever the element sits on, light or dark. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent; }
+
+/* Linen, the calm theme (owner 2026-12-14): for readers who find the bright theme loud. No hard dark rules, no offset
+   shadows, softer corners and weights; the colours come from the tokens above. */
+html[data-theme="linen"] body { font-weight: 400; }
+html[data-theme="linen"] .theme-toggle, html[data-theme="linen"] .product-link { border-color: var(--border); color: var(--text); }
+html[data-theme="linen"] .hero { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
+html[data-theme="linen"] .hero .lede { color: var(--muted-text); }
+html[data-theme="linen"] main section { border-bottom: 1px solid var(--border); }
+html[data-theme="linen"] .verdict-list, html[data-theme="linen"] .snippet-grid, html[data-theme="linen"] form, html[data-theme="linen"] .result { border-color: var(--border); border-width: 1px; }
+html[data-theme="linen"] pre { background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+html[data-theme="linen"] .demo-button { border: 1px solid var(--border); border-radius: 14px; box-shadow: none; font-weight: 700; }
+html[data-theme="linen"] .demo-button:hover:not(:disabled) { transform: none; box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 12%, transparent); }
+html[data-theme="linen"] .demo-button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+html[data-theme="linen"] .demo-ticket { border-left-width: 4px; border-radius: 0 12px 12px 0; }
+html[data-theme="linen"] .verdict-stamp { font-weight: 700; }
