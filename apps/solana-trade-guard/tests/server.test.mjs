@@ -146,6 +146,13 @@ try {
   const base = await listen(server)
   try {
     console.log('HTTP API')
+    const html404 = await fetch(base + '/no-such-page', { headers: { accept: 'text/html' } })
+    const html404Body = await html404.text()
+    check('a mistyped page address from a browser is an HTML 404 with a way home', html404.status === 404 && html404.headers.get('content-type').startsWith('text/html') && html404Body.includes('href="/"') && html404.headers.get('content-security-policy').includes("script-src 'self'"))
+    const json404 = await fetch(base + '/no-such-page')
+    check('the same address without text/html stays JSON', json404.status === 404 && json404.headers.get('content-type').startsWith('application/json'))
+    const api404 = await fetch(base + '/api/no-such', { headers: { accept: 'text/html' } })
+    check('an unknown API path stays JSON even from a browser', api404.status === 404 && api404.headers.get('content-type').startsWith('application/json'))
     const healthText = await (await fetch(base + '/api/health')).text()
     const health = JSON.parse(healthText)
     check('health reports replay mode and recording time', health.ok === true && health.mode === 'replay' && health.recorded_at === RECORDED_AT)

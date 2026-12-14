@@ -44,6 +44,9 @@ const send = (res, code, body, headers = {}) => {
   res.end(body == null ? '' : JSON.stringify(body))
 }
 const unknown = (error, answer) => ({ error, verdict: 'unknown', answer })
+// A person who mistypes an address gets a page with a way back; an API or MCP client still gets the JSON answer.
+const NOT_FOUND_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found: Agent Ward</title><link rel="stylesheet" href="/style.css"></head><body><main class="not-found"><h1>Nothing here</h1><p>This address is not a page of Agent Ward.</p><p><a href="/">Go to Agent Ward</a></p></main></body></html>'
+const wantsHtml = (req, pathname) => !pathname.startsWith('/api/') && pathname !== '/mcp' && /text\/html/.test(req.headers.accept || '')
 
 const sendStatic = (req, res, asset) => {
   res.writeHead(200, {
@@ -192,6 +195,10 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
       }
       if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/mcp') {
         return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
+      }
+      if (wantsHtml(req, url.pathname)) {
+        res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+        return res.end(req.method === 'HEAD' ? undefined : NOT_FOUND_HTML)
       }
       return send(res, 404, unknown('not_found', 'Unknown: request path was not found.'))
     } catch {

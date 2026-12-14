@@ -156,3 +156,5 @@ main section.demo { padding: 44px 0 40px; }
 .result .attribution, .demo-result .attribution { margin: 8px 0 0; color: var(--muted-text); font-size: 12px; }
 .attribution a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .attribution a:hover { color: var(--accent); }
+
+.not-found { max-width: 40rem; margin: 15vh auto; padding: 0 20px; }
