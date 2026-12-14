@@ -183,6 +183,7 @@ main section.demo { padding: 44px 0 40px; }
 .demo-stamp { color: var(--flag-red-bg); font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; text-transform: uppercase; letter-spacing: -.06em; }
 .demo-number { color: var(--gain); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .demo-reason { max-width: 760px; margin: 16px 0 0; font-size: 17px; }
+.demo-reason .figure { font-weight: 800; }
 .demo-sources { margin: 12px 0 0; overflow-wrap: anywhere; color: var(--muted-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .demo-small { padding: 4px 0; border: 0; background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) { main section.demo { padding: 30px 0 28px; } .demo-button { padding: 18px 16px; box-shadow: 4px 4px 0 var(--text); } .demo-result { min-height: 360px; } }

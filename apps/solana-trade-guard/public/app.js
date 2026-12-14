@@ -186,6 +186,17 @@ for (const button of document.querySelectorAll('[data-trap]')) {
   })
 }
 
+// The demo sentence with its dollar amounts and percentages in bold: the eye lands on the numbers that make the case.
+// Built as text nodes and <strong> elements, never as markup.
+function withFigures(node, text) {
+  const parts = String(text).split(/(\$[0-9][0-9,]*(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?%)/)
+  parts.forEach((part, i) => {
+    if (!part) return
+    node.append(i % 2 ? element('strong', 'figure', part) : document.createTextNode(part))
+  })
+  return node
+}
+
 // One request to the guard. Resolves to { data } on an answer or { message } with a plain failure sentence.
 async function requestCheck(params) {
   try {
@@ -257,7 +268,7 @@ function renderDemo(data) {
   const children = [headline]
   if (saved != null) {
     headline.append(element('span', 'demo-stamp', 'Blocked.'), document.createTextNode(' Agent Ward just saved '), element('span', 'demo-number', window.AgentWardSaved.dollars(saved)), document.createTextNode('.'))
-    children.push(element('p', 'demo-reason', window.AgentWardSaved.savedReason(data, saved)))
+    children.push(withFigures(element('p', 'demo-reason'), window.AgentWardSaved.savedReason(data, saved)))
   } else {
     headline.textContent = typeof data.answer === 'string' ? data.answer : 'No answer was returned.'
   }
