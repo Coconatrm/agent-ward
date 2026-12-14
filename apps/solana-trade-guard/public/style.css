@@ -22,6 +22,7 @@
   --flag-info-bg: #075e9b;
   --premium-positive: #9b2f00;
   --premium-negative: #005795;
+  --spark: #c0714a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -46,6 +47,7 @@
     --flag-info-bg: #0067a8;
     --premium-positive: #ff9a68;
     --premium-negative: #65b9ee;
+    --spark: #f4a27a;
   }
 }
 html[data-theme="light"] {
@@ -71,6 +73,7 @@ html[data-theme="light"] {
   --flag-info-bg: #075e9b;
   --premium-positive: #9b2f00;
   --premium-negative: #005795;
+  --spark: #c0714a;
 }
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -95,6 +98,7 @@ html[data-theme="dark"] {
   --flag-info-bg: #0067a8;
   --premium-positive: #ff9a68;
   --premium-negative: #65b9ee;
+  --spark: #f4a27a;
 }
 html[data-theme="linen"] {
   color-scheme: light;
@@ -119,6 +123,7 @@ html[data-theme="linen"] {
   --flag-info-bg: #52708b;
   --premium-positive: #94503b;
   --premium-negative: #456883;
+  --spark: #c4876a;
 }
 /* shared-theme-tokens:end */
 
@@ -132,8 +137,7 @@ button { cursor: pointer; }
 .hero { border-bottom: 8px solid var(--accent); background: var(--text); color: var(--surface); }
 .site-nav, .hero-inner, main, footer { width: min(1080px, calc(100% - 48px)); margin: 0 auto; }
 .site-nav { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 18px; }
-.site-nav a, .theme-toggle { padding: 7px 10px; border: 1px solid var(--background); background: transparent; color: var(--surface); text-decoration: none; }
-.site-nav a:hover, .theme-toggle:hover { border-color: var(--accent); }
+.site-nav a, .theme-toggle { color: var(--surface); }
 .hero-inner { padding: 54px 0 64px; }
 .eyebrow, .kicker { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 h1 { margin: 8px 0 .3em; font-size: clamp(48px, 9vw, 88px); font-weight: 900; line-height: .92; letter-spacing: -.065em; }
@@ -221,7 +225,7 @@ main section.demo { padding: 44px 0 40px; }
 /* Linen, the calm theme (owner 2026-12-14): for readers who find the bright theme loud. No hard dark rules, no offset
    shadows, softer corners and weights; the colours come from the tokens above. */
 html[data-theme="linen"] body { font-weight: 400; }
-html[data-theme="linen"] .theme-toggle, html[data-theme="linen"] .product-link { border-color: var(--border); color: var(--text); }
+html[data-theme="linen"] .theme-toggle, html[data-theme="linen"] .product-link, html[data-theme="linen"] .site-nav a { color: var(--text); }
 html[data-theme="linen"] .hero { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
 html[data-theme="linen"] .hero .lede { color: var(--muted-text); }
 html[data-theme="linen"] main section { border-bottom: 1px solid var(--border); }
@@ -232,3 +236,23 @@ html[data-theme="linen"] .demo-button:hover:not(:disabled) { transform: none; bo
 html[data-theme="linen"] .demo-button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
 html[data-theme="linen"] .demo-ticket { border-left-width: 4px; border-radius: 0 12px 12px 0; }
 html[data-theme="linen"] .verdict-stamp { font-weight: 700; }
+
+/* Header controls: the link to the sister product is a pill with an arrow; the theme is a round icon button whose
+   icon names the theme in use (sun light, moon dark, leaf linen) and whose label says what a click switches to. */
+.product-link, .site-nav a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; background: transparent; font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color .15s, border-color .15s; }
+.product-link .arrow, .site-nav a .arrow { opacity: .7; }
+.theme-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 50%; background: transparent; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.product-link:hover, .site-nav a:hover, .theme-toggle:hover { border-color: color-mix(in srgb, currentColor 70%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
+.product-link:focus-visible, .site-nav a:focus-visible, .theme-toggle:focus-visible { outline: 2px solid var(--fill); outline-offset: 2px; }
+
+/* Short tooltips (owner 2026-12-14): only where a reader may ask "what is this?". Shown on hover and on keyboard focus,
+   in the theme's own colours, never wider than a short sentence. */
+[data-tip] { position: relative; cursor: help; }
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 8px); width: max-content; max-width: 240px; padding: 7px 10px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 22%, transparent); opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity .15s ease, transform .15s ease; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+label [data-tip]::after { left: 0; transform: translateY(4px); }
+label [data-tip]:hover::after, label [data-tip]:focus-visible::after { transform: translateY(0); }
+@media (hover: none) { [data-tip]::after { display: none; } }
+.verdict-stamp[data-tip]::after { left: 0; transform: translateY(4px); }
+.verdict-stamp[data-tip]:hover::after, .verdict-stamp[data-tip]:focus-visible::after { transform: translateY(0); }

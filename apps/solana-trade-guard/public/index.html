@@ -23,7 +23,7 @@
 <body>
   <header class="hero">
     <nav class="site-nav" aria-label="Product navigation">
-      <a href="https://premiumdesk.xyz/">Premium Desk</a>
+      <a href="https://premiumdesk.xyz/">Premium Desk <span class="arrow" aria-hidden="true">↗</span></a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Change colour theme">Theme</button>
     </nav>
     <div class="hero-inner">
@@ -65,7 +65,7 @@
       </div>
       <div class="try-layout">
         <form id="check-form">
-          <label for="mint">Token mint</label>
+          <label for="mint"><span data-tip="The token's address on Solana. Or pick an example below." tabindex="0">Token mint</span></label>
           <input id="mint" name="mint" type="text" required minlength="32" maxlength="44" pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" autocomplete="off" spellcheck="false" placeholder="Solana mint address">
           <div class="examples" aria-label="Example token mints">
             <span>Examples:</span>
@@ -90,7 +90,7 @@
               </select>
             </div>
             <div>
-              <label for="size-usd">Size in USD</label>
+              <label for="size-usd"><span data-tip="How many dollars the agent wants to trade." tabindex="0">Size in USD</span></label>
               <input id="size-usd" name="size_usd" type="number" required min="1" max="1000000" step="any" value="1000">
             </div>
           </div>

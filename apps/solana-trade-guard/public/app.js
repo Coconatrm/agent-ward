@@ -12,12 +12,35 @@ function currentTheme () {
   try { const value = localStorage.getItem('theme'); if (THEMES.includes(value)) return value } catch {}
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
+const THEME_ICONS = {
+  light: [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4' }]],
+  dark: [['path', { d: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z' }]],
+  linen: [['path', { d: 'M5 19c0-8 5-13 14-14-1 9-6 14-14 14z' }], ['path', { d: 'M5 19l7-7' }]]
+}
+function themeIcon (value) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  for (const [tag, attrs] of THEME_ICONS[value] || []) {
+    const part = document.createElementNS(ns, tag)
+    for (const [k, v] of Object.entries(attrs)) part.setAttribute(k, String(v))
+    svg.append(part)
+  }
+  return svg
+}
+function showTheme (value) {
+  const next = THEMES[(THEMES.indexOf(value) + 1) % THEMES.length]
+  themeButton.replaceChildren(themeIcon(value))
+  themeButton.setAttribute('aria-label', `Theme: ${value}. Switch to ${next}`)
+  themeButton.title = `Theme: ${value} (click for ${next})`
+}
 function applyTheme (value) {
   document.documentElement.dataset.theme = value
-  themeButton.textContent = 'Theme: ' + value
+  showTheme(value)
   try { localStorage.setItem('theme', value) } catch {}
 }
-themeButton.textContent = 'Theme: ' + currentTheme()
+showTheme(currentTheme())
 themeButton.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length]))
 
 function element(tag, className, text) {
@@ -63,6 +86,7 @@ function showMessage(message) {
 
 function renderList(title, items) {
   const heading = element('h3', '', title)
+  if (title === 'Sources') { const tip = element('span', '', title); tip.dataset.tip = 'Where each number came from: ok answered, failed did not.'; tip.tabIndex = 0; heading.replaceChildren(tip) }
   const list = element('ul')
   for (const item of items) {
     if (typeof item === 'string') { list.append(element('li', '', item)); continue }
@@ -79,7 +103,11 @@ function renderResult(data) {
   const title = element('div', 'result-title')
   const VERDICT_CLASS = { go: 'verdict-go', no_go: 'verdict-no-go', block: 'verdict-block', unknown: 'verdict-unknown' }
   title.classList.add(VERDICT_CLASS[verdict] || 'verdict-unknown')
-  title.append(element('span', 'verdict-stamp', verdict))
+  const VERDICT_TIP = { go: 'Safe to send this swap.', no_go: 'Do not send it now; it may pass later.', block: 'Do not send this swap.', unknown: 'Not enough data: do not send.' }
+  const stamp = element('span', 'verdict-stamp', verdict)
+  stamp.dataset.tip = VERDICT_TIP[verdict] || VERDICT_TIP.unknown
+  stamp.tabIndex = 0
+  title.append(stamp)
   title.append(element('p', '', typeof data.answer === 'string' ? data.answer : 'No answer was returned.'))
 
   const reasons = Array.isArray(data.reasons)
