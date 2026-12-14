@@ -8,6 +8,10 @@
   --border: #776d59;
   --accent: #b93600;
   --accent-text: #fff4d8;
+  --fill: #ff6b2c;
+  --fill-text: #081321;
+  --gain: #00734a;
+  --warn-text: #8a5a00;
   --flag-red: #fff4d8;
   --flag-red-bg: #b20f2f;
   --flag-amber: #101a2d;
@@ -28,6 +32,10 @@
     --border: #756b5a;
     --accent: #ff6b2c;
     --accent-text: #081321;
+    --fill: #ff6b2c;
+    --fill-text: #081321;
+    --gain: #4fd69c;
+    --warn-text: #ffb000;
     --flag-red: #fff1d2;
     --flag-red-bg: #d1193b;
     --flag-amber: #081321;
@@ -49,6 +57,10 @@ html[data-theme="light"] {
   --border: #776d59;
   --accent: #b93600;
   --accent-text: #fff4d8;
+  --fill: #ff6b2c;
+  --fill-text: #081321;
+  --gain: #00734a;
+  --warn-text: #8a5a00;
   --flag-red: #fff4d8;
   --flag-red-bg: #b20f2f;
   --flag-amber: #101a2d;
@@ -69,6 +81,10 @@ html[data-theme="dark"] {
   --border: #756b5a;
   --accent: #ff6b2c;
   --accent-text: #081321;
+  --fill: #ff6b2c;
+  --fill-text: #081321;
+  --gain: #4fd69c;
+  --warn-text: #ffb000;
   --flag-red: #fff1d2;
   --flag-red-bg: #d1193b;
   --flag-amber: #081321;
@@ -110,7 +126,7 @@ h2 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 900; letter-spac
 pre { margin: 0; padding: 15px; overflow-x: auto; background: var(--text); color: var(--surface); }code, #mint { font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 13px; }
 .try-layout { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 28px; align-items: start; }form, .result { padding: 18px 0; border-block: 3px solid var(--text); background: transparent; }
 label { display: block; margin-bottom: 6px; color: var(--muted-text); font-size: 12px; font-weight: 700; }input, select { width: 100%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--text); }input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 8px 0 16px; color: var(--muted-text); font-size: 12px; }.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }.primary-button { width: 100%; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-text); font-weight: 800; }.primary-button:disabled { cursor: wait; opacity: .55; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 8px 0 16px; color: var(--muted-text); font-size: 12px; }.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }.primary-button { width: 100%; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fill-text); font-weight: 800; }.primary-button:disabled { cursor: wait; opacity: .55; }
 .result { min-height: 540px; }.result-placeholder { margin: 0; color: var(--muted-text); }.result-title { display: grid; grid-template-columns: 150px 1fr; align-items: start; gap: 18px; margin-bottom: 12px; padding-left: 14px; border-left: 10px solid; }.result-title p { margin: 0; font-weight: 700; }.result h3 { margin: 18px 0 6px; color: var(--muted-text); letter-spacing: .06em; text-transform: uppercase; }.result ul { margin: 0; padding-left: 20px; }.result li { margin: 4px 0; }.data-time { margin: 16px 0 0; overflow-wrap: anywhere; color: var(--muted-text); font-size: 12px; font-variant-numeric: tabular-nums; }.error-message { margin: 0; color: var(--flag-red-bg); }
 footer { padding: 28px 0 36px; color: var(--muted-text); font-size: 12px; }footer div { display: flex; gap: 18px; flex-wrap: wrap; }footer p { margin: 8px 0 0; }
 @media (max-width: 720px) { .site-nav, .hero-inner, main, footer { width: min(100% - 32px, 1080px); }.hero-inner { padding: 44px 0 42px; }main section { padding: 40px 0; }.try-layout { grid-template-columns: 1fr; } }
@@ -127,7 +143,7 @@ html[data-theme="dark"] { --verdict-neutral: #a3a3a3; }
 /* The one-click demo under the hero: one button, one sentence, one number. Height is reserved so nothing below jumps. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 main section.demo { padding: 44px 0 40px; }
-.demo-button { display: block; width: 100%; padding: 22px 24px; border: 3px solid var(--text); border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: clamp(19px, 3.2vw, 30px); font-weight: 900; line-height: 1.15; letter-spacing: -.03em; text-align: center; box-shadow: 6px 6px 0 var(--text); transition: transform .08s, box-shadow .08s; }
+.demo-button { display: block; width: 100%; padding: 22px 24px; border: 3px solid var(--text); border-radius: 10px; background: var(--fill); color: var(--fill-text); font-size: clamp(19px, 3.2vw, 30px); font-weight: 900; line-height: 1.15; letter-spacing: -.03em; text-align: center; box-shadow: 6px 6px 0 var(--text); transition: transform .08s, box-shadow .08s; }
 .demo-button:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--text); }
 .demo-button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--text); }
 .demo-button:focus-visible, .demo-small:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
@@ -137,7 +153,7 @@ main section.demo { padding: 44px 0 40px; }
 .demo-headline { margin: 0; padding-left: 16px; border-left-width: 10px; border-left-style: solid; font-size: clamp(20px, 3vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
 .demo-headline:has(.demo-number) { font-size: clamp(30px, 5.6vw, 54px); font-weight: 900; line-height: 1.05; letter-spacing: -.045em; }
 .demo-stamp { color: var(--flag-red-bg); font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; text-transform: uppercase; letter-spacing: -.06em; }
-.demo-number { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.demo-number { color: var(--gain); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .demo-reason { max-width: 760px; margin: 16px 0 0; font-size: 17px; }
 .demo-sources { margin: 12px 0 0; overflow-wrap: anywhere; color: var(--muted-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .demo-small { padding: 4px 0; border: 0; background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -158,3 +174,10 @@ main section.demo { padding: 44px 0 40px; }
 .attribution a:hover { color: var(--accent); }
 
 .not-found { max-width: 40rem; margin: 15vh auto; padding: 0 20px; }
+
+/* Source status: ok in green, failed in red. */
+.source-ok { color: var(--gain); font-weight: 700; }
+.source-failed { color: var(--flag-red-bg); font-weight: 700; }
+
+/* Scrollbars in the theme's own colours: a muted thumb over whatever the element sits on, light or dark. */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent; }

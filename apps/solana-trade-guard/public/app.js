@@ -62,7 +62,13 @@ function showMessage(message) {
 function renderList(title, items) {
   const heading = element('h3', '', title)
   const list = element('ul')
-  for (const item of items) list.append(element('li', '', item))
+  for (const item of items) {
+    if (typeof item === 'string') { list.append(element('li', '', item)); continue }
+    // A source line: its name, then ok in green or failed in red.
+    const li = element('li', '', item.name + ': ')
+    li.append(element('span', item.ok ? 'source-ok' : 'source-failed', item.ok ? 'ok' : 'failed'))
+    list.append(li)
+  }
   return [heading, list]
 }
 
@@ -78,7 +84,7 @@ function renderResult(data) {
     ? data.reasons.map((item) => typeof item?.text === 'string' ? item.text : 'Unspecified reason.')
     : []
   const sources = Array.isArray(data.sources)
-    ? data.sources.map((item) => `${typeof item?.name === 'string' ? item.name : 'source'}: ${item?.ok === true ? 'ok' : 'failed'}`)
+    ? data.sources.map((item) => ({ name: typeof item?.name === 'string' ? item.name : 'source', ok: item?.ok === true }))
     : []
   const children = [title]
   // What was measured, each against its limit: a Go is grounded in the same numbers a block is.
