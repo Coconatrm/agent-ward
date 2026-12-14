@@ -281,7 +281,7 @@ html[data-theme="linen"] .trap-run { border-width: 1px; border-radius: 999px; }
 .snippet-step { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; }
 .step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fill-text); font-size: 13px; font-weight: 800; flex: none; }
 .code-box { position: relative; margin: 0; }
-.code-box pre { margin: 0; padding: 12px 84px 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-x: auto; }
+.code-box pre { margin: 0; padding: 12px 84px 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); overflow-x: auto; }
 .code-box .copy-button { position: absolute; top: 8px; right: 8px; background: var(--surface); }
 .code-box + .code-box { margin-top: 8px; }
 .snippet-hint { margin: 8px 0 0; color: var(--muted-text); font-size: 13px; }
