@@ -55,7 +55,10 @@
     const liquidity = data?.pool?.liquidity_usd
     if (num(liquidity) && num(t.minPoolUsd)) {
       const trades = num(data.pool.tx_h24) ? `, ${data.pool.tx_h24.toLocaleString('en-US')} trades in 24 h` : ''
-      out.push({ ok: liquidity >= t.minPoolUsd && data.pool.tx_h24 !== 0, text: `Pool: the deepest dollar pool${data.pool.dex ? ' (' + data.pool.dex + ')' : ''} holds ${dollars(liquidity)}${trades} (blocked under ${dollars(t.minPoolUsd)}).` })
+      // Say which of the two pool conditions decided it: a deep pool blocked for having no trade must not read as too small.
+      const thin = liquidity < t.minPoolUsd, idle = data.pool.tx_h24 === 0
+      const why = thin ? `under ${dollars(t.minPoolUsd)}: blocked` : idle ? 'no trade in 24 h: blocked, however deep the pool' : `blocked under ${dollars(t.minPoolUsd)} or with no trade in 24 h`
+      out.push({ ok: !thin && !idle, text: `Pool: the deepest dollar pool${data.pool.dex ? ' (' + data.pool.dex + ')' : ''} holds ${dollars(liquidity)}${trades} (${why}).` })
       if (num(data.size_usd) && liquidity > 0 && num(t.maxSizeShareOfPool)) {
         const share = data.size_usd / liquidity * 100
         out.push({ ok: share <= t.maxSizeShareOfPool * 100, text: `Size: this trade is ${share < 0.01 ? 'under 0.01%' : pct(Math.round(share * 100) / 100)} of that pool (blocked above ${pct(t.maxSizeShareOfPool * 100)}).` })

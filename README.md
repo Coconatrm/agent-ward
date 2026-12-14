@@ -5,7 +5,7 @@ CoinGecko market price and the pool depth, and answers `Go`, `No go`, `Blocked` 
 every number it measured against its limit.
 
 **Try it in one click.** On https://agentward.trade/ press *Let an agent buy $1,000,000 of NVDAx*. The guard checks
-the live Jupiter quote: a buy that size pays roughly a quarter more than the CoinGecko market price, so it answers
+the live Jupiter quote: a buy that size pays far more than the CoinGecko market price, so it answers
 `Blocked` and shows the dollars the agent would have lost at market (over $200,000 each time we ran it; the number is
 live, not stored). *or try $1,000* answers `Go` on the same token.
 

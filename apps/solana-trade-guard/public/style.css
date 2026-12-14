@@ -310,11 +310,19 @@ html[data-theme="linen"] .trap-run { border-width: 1px; border-radius: 999px; }
 /* The shield, coloured per theme: cream with orange on the light theme's navy hero, navy with rust on the dark
    theme's cream hero, the soft pair on linen. A system choice follows the same rule. */
 :root { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; }
-@media (prefers-color-scheme: dark) { :root { --logo-body: #101A2D; --logo-dot: #B93600; } }
+@media (prefers-color-scheme: dark) { :root { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; } }
 html[data-theme="light"] { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; }
-html[data-theme="dark"] { --logo-body: #101A2D; --logo-dot: #B93600; }
+html[data-theme="dark"] { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; }
 html[data-theme="linen"] { --logo-body: #3E3835; --logo-dot: #8F5440; }
 .title-with-logo { display: flex; align-items: center; gap: .18em; }
 .logo { width: .86em; height: .86em; flex: none; }
 .logo-body { fill: var(--logo-body); }
 .logo-dot { fill: var(--logo-dot); }
+/* Dark theme: the hero stays dark with the page (two outside audits on 14.12 read a cream hero over a dark page as a
+   theme that did not finish switching). Cream text on the raised surface, the cream-and-orange shield. */
+html[data-theme="dark"] .hero { background: var(--surface); color: var(--text); }
+html[data-theme="dark"] .hero .lede { color: var(--text); }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) .hero { background: var(--surface); color: var(--text); } html:not([data-theme]) .hero .lede { color: var(--text); } }
+/* The tool signature is short and carries hover tips on its parameters: it wraps instead of scrolling, so the box does
+   not clip the tips (outside audit 14.12: every tip was cut off by the scrolling box). */
+.code-box pre:has(#tool-signature) { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }

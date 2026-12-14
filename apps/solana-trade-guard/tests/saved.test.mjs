@@ -53,6 +53,12 @@ check('checksList: a clean mint has no warning', !lines[3].warn)
 check('checksList: a better quote says better', /better/.test(S.checksList({ ...go, quote: { gap_pct: -0.2 } })[0].text))
 check('checksList: missing numbers are left out, not guessed', S.checksList({ thresholds }).length === 0 && S.checksList(null).length === 0)
 check('checksList: unknown mint facts are left out', S.checksList({ ...go, security: { mint_authority: 'unknown', freeze_authority: 'no' } }).length === 4)
+{
+  const idle = S.checksList({ ...go, pool: { dex: 'daos-fun', liquidity_usd: 1894988, tx_h24: 0 } })[1]
+  check('checksList: a deep pool with no trade names the trade rule, not the depth', !idle.ok && /no trade in 24 h: blocked/.test(idle.text) && !/under \$10,000/.test(idle.text), idle.text)
+  const thin = S.checksList({ ...go, pool: { dex: 'orca', liquidity_usd: 4000, tx_h24: 12 } })[1]
+  check('checksList: a thin pool names the depth rule', !thin.ok && /under \$10,000: blocked/.test(thin.text), thin.text)
+}
 
 console.log('the amount')
 check('a blocked buy loses size × (1 − market / exec)', savedUsd(blockedBuy()) === 200, String(savedUsd(blockedBuy())))

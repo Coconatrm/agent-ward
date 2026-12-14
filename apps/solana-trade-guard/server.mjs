@@ -7,6 +7,8 @@ import { createMcpHandler, errorResponse } from './lib/mcp.mjs'
 import { clientKey, createGate, createRateLimiter } from '../solana-common/lib/limits.mjs'
 import { versionAssetUrls } from '../solana-common/lib/asset-version.mjs'
 
+// HTTPS-only for a year, no window.opener across origins, and no browser features the page never uses (outside audit 14.12).
+const HARDENING = Object.freeze({ 'strict-transport-security': 'max-age=31536000', 'cross-origin-opener-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()' })
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const BODY_LIMIT = 64 * 1024
 const STATIC_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -40,7 +42,7 @@ const STATIC_ROUTES = Object.freeze({
 })
 
 const send = (res, code, body, headers = {}) => {
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers })
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...HARDENING, ...headers })
   res.end(body == null ? '' : JSON.stringify(body))
 }
 const unknown = (error, answer) => ({ error, verdict: 'unknown', answer })
@@ -57,7 +59,7 @@ const sendStatic = (req, res, asset) => {
     'content-length': String(asset.body.length),
     'cache-control': 'no-store',
     'content-security-policy': STATIC_CSP,
-    'x-content-type-options': 'nosniff',
+    'x-content-type-options': 'nosniff', ...HARDENING,
     'referrer-policy': 'no-referrer'
   })
   res.end(req.method === 'HEAD' ? undefined : asset.body)
@@ -197,14 +199,14 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
         }
       }
       if (url.pathname === '/mcp' && (req.method === 'GET' || req.method === 'HEAD') && browserOnMcp(req)) {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', ...HARDENING, 'referrer-policy': 'no-referrer' })
         return res.end(req.method === 'HEAD' ? undefined : MCP_HTML)
       }
       if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/mcp') {
         return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
       }
       if (wantsHtml(req, url.pathname)) {
-        res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+        res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', ...HARDENING, 'referrer-policy': 'no-referrer' })
         return res.end(req.method === 'HEAD' ? undefined : NOT_FOUND_HTML)
       }
       return send(res, 404, unknown('not_found', 'Unknown: request path was not found.'))
