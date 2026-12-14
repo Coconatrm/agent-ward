@@ -288,9 +288,11 @@ html[data-theme="linen"] .trap-run { border-width: 1px; border-radius: 999px; }
 .snippet-card { padding: 14px 14px 16px; }
 .snippet-step { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; }
 .step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fill-text); font-size: 13px; font-weight: 800; flex: none; }
-.code-box { position: relative; margin: 0; }
-.code-box pre { margin: 0; padding: 12px 84px 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); overflow-x: auto; }
-.code-box .copy-button { position: absolute; top: 8px; right: 8px; background: var(--surface); }
+.code-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; }
+/* The code scrolls in its own column and the Copy button keeps a column of its own: nothing slides under the button
+   and the scrollbars stay inside the code (owner 14.12: the button sat over the text and the scrollbar). */
+.code-box pre { margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: transparent; color: var(--text); overflow-x: auto; }
+.code-box .copy-button { margin: 8px 8px 8px 0; background: var(--surface); }
 .code-box + .code-box { margin-top: 8px; }
 .snippet-hint { margin: 8px 0 0; color: var(--muted-text); font-size: 13px; }
 .client-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
@@ -305,7 +307,7 @@ html[data-theme="linen"] .trap-run { border-width: 1px; border-radius: 999px; }
 .http-run:disabled { opacity: .6; cursor: wait; }
 .http-answer[hidden] { display: none; }
 .http-answer pre { max-height: 320px; overflow: auto; font-size: 12.5px; }
-@media (max-width: 460px) { .code-box pre { padding-right: 14px; padding-top: 40px; } }
+
 
 /* The shield, coloured per theme: cream with orange on the light theme's navy hero, navy with rust on the dark
    theme's cream hero, the soft pair on linen. A system choice follows the same rule. */
@@ -326,3 +328,4 @@ html[data-theme="dark"] .hero .lede { color: var(--text); }
 /* The tool signature is short and carries hover tips on its parameters: it wraps instead of scrolling, so the box does
    not clip the tips (outside audit 14.12: every tip was cut off by the scrolling box). */
 .code-box pre:has(#tool-signature) { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+html[data-theme="linen"] .code-box pre { border: 0; border-radius: 0; background: transparent; }
