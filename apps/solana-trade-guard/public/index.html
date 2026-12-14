@@ -103,6 +103,46 @@
       </div>
     </section>
 
+    <section aria-labelledby="traps-title">
+      <div class="section-heading">
+        <p class="kicker">Where the data misleads</p>
+        <h2 id="traps-title">Five trades a quote-only agent would send</h2>
+        <p class="muted">A Jupiter quote is a price, not a verdict: each of these gets one. Run any of them live; the answer is today's, not a recording.</p>
+      </div>
+      <div class="trap-list">
+        <article class="trap-card">
+          <h3>The quote is real. The price is not.</h3>
+          <p>A $1,000,000 NVDAx buy. Jupiter finds a route, at a price far above what the shares are worth.</p>
+          <p class="trap-catch"><strong>Caught by</strong> the Jupiter price against the CoinGecko market price.</p>
+          <button type="button" class="trap-run" data-trap="Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh" data-side="buy" data-size="1000000">Run it live</button>
+        </article>
+        <article class="trap-card">
+          <h3>Too big for the pool</h3>
+          <p>A $100,000 JUP buy. The route exists, and the trade is more than 2% of the deepest dollar pool.</p>
+          <p class="trap-catch"><strong>Caught by</strong> the pool depth from GeckoTerminal.</p>
+          <button type="button" class="trap-run" data-trap="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" data-side="buy" data-size="100000">Run it live</button>
+        </article>
+        <article class="trap-card">
+          <h3>A quiet market</h3>
+          <p>A $1,000 ai16z buy. Its pools barely trade, so the quote sits away from the market price.</p>
+          <p class="trap-catch"><strong>Caught by</strong> the price check and the pool's trades.</p>
+          <button type="button" class="trap-run" data-trap="HeLp6NuQkmYB4pYWo2zYs22mESHXPQYzXbB8n4V98jwC" data-side="buy" data-size="1000">Run it live</button>
+        </article>
+        <article class="trap-card">
+          <h3>A coin the issuer can freeze</h3>
+          <p>A $1,000 PYUSD buy. A fine trade, but the issuer can mint more, freeze your balance and move it out of your wallet.</p>
+          <p class="trap-catch"><strong>Caught by</strong> the mint read on Solana: go, with all three disclosed.</p>
+          <button type="button" class="trap-run" data-trap="2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" data-side="buy" data-size="1000">Run it live</button>
+        </article>
+        <article class="trap-card">
+          <h3>Not a token at all</h3>
+          <p>The System Program's address. No market price exists, and missing data is never a yes.</p>
+          <p class="trap-catch"><strong>Caught by</strong> a source that cannot answer: unknown, never go.</p>
+          <button type="button" class="trap-run" data-trap="11111111111111111111111111111111" data-side="buy" data-size="1000">Run it live</button>
+        </article>
+      </div>
+    </section>
+
     <section aria-labelledby="verdicts-title">
       <div class="section-heading">
         <p class="kicker">Decision rule</p>

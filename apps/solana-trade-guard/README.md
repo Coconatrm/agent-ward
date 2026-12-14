@@ -12,6 +12,18 @@ sentence: `Go`, `No go`, `Blocked` or `Unknown`. It never signs and never sends 
 It is not a due-diligence memo or a risk score. It answers one question at the moment of the trade: does the price
 this agent is about to get match the market, and can the pool take the size?
 
+**Where the data misleads, and what catches it.** A Jupiter quote is a price, not a verdict: an agent that trusts it
+alone sends every trade Jupiter can route. Each of these gets a route; the page runs each one live, and every answer
+says what a quote-only agent would have done and which check caught it.
+
+| The trade | What a quote-only agent sees | What catches it |
+|--|--|--|
+| A $1,000,000 NVDAx buy | A valid route | The Jupiter price against the CoinGecko market price (blocked past 3%) |
+| A $100,000 JUP buy | A valid route | The trade against the deepest dollar pool from GeckoTerminal (blocked past 2% of it) |
+| A token whose pools barely trade | A route, priced away from the market | The price check, and a pool with no trade in 24 h |
+| A $1,000 PYUSD buy | A valid route | The mint read on Solana: live mint and freeze authority and a permanent delegate, disclosed with the go |
+| An address that is not a token | An error, or nothing | No market price means `unknown`, never `go` |
+
 Built for the Long Tail hackathon (CoinGecko API x Superteam), AI Agents track. New work, built from 1 December 2026.
 
 ## Run it in one minute

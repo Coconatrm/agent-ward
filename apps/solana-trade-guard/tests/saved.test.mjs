@@ -87,5 +87,22 @@ check('the buy reason states paid and worth at market', savedReason(blockedBuy()
 check('the reason drops the percent when gap_pct is missing', !savedReason({ ...blockedBuy(), quote: { exec_price_usd: 125 } }, 200).includes('%'))
 check('the sell reason states worth and received', savedReason({ ...blockedBuy(), side: 'sell' }, 200).startsWith('It would have sold TEST worth $1,000 at market for $800.'))
 
+{ // What a quote-only agent would have done, and which check caught it.
+  const nc = sandbox.AgentWardSaved.naiveContrast
+  const r = (code, severity) => ({ code, severity, text: 't' })
+  const big = nc({ verdict: 'block', reasons: [r('quote_far_from_market', 'block'), r('mint_authority_live', 'warn')] })
+  check('a block names the price check, not the warning', big?.caught === 'Caught by the Jupiter price against the CoinGecko market price.', big?.caught)
+  check('a block says a quote-only agent would have sent it', big?.naive.includes('would have sent this swap'))
+  const two = nc({ verdict: 'block', reasons: [r('quote_far_from_market', 'block'), r('pool_inactive', 'block')] })
+  check('two checks are joined', two?.caught.includes('market price and the pool depth'), two?.caught)
+  const unk = nc({ verdict: 'unknown', reasons: [r('token_not_found', 'unknown')] })
+  check('unknown: missing data does not stop a quote', unk?.naive.includes('missing data') && unk.caught.includes('could not answer'))
+  check('a clean go adds nothing', nc({ verdict: 'go', reasons: [] }) === null)
+  const warned = nc({ verdict: 'go', reasons: [r('freeze_authority_live', 'warn'), r('permanent_delegate', 'warn')] })
+  check('a go with warnings discloses the mint check once', warned?.caught === 'Agent Ward says go, and discloses what the mint read on Solana found.', warned?.caught)
+  check('no verdict, no contrast', nc({}) === null && nc(null) === null)
+  check('an unmapped code still gives a sentence', nc({ verdict: 'no_go', reasons: [r('something_new', 'no_go')] })?.caught === 'Caught by the guard\'s limits.')
+}
+
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) { for (const failure of failures) console.log(failure); process.exit(1) }

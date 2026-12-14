@@ -117,6 +117,13 @@ function renderResult(data) {
     ? data.sources.map((item) => ({ name: typeof item?.name === 'string' ? item.name : 'source', ok: item?.ok === true }))
     : []
   const children = [title]
+  // What an agent trusting the quote alone would have done: the reason this guard exists, on every answer it gives.
+  const contrast = window.AgentWardSaved ? window.AgentWardSaved.naiveContrast(data) : null
+  if (contrast) {
+    const box = element('div', 'contrast')
+    box.append(element('p', 'contrast-naive', contrast.naive), element('p', 'contrast-caught', contrast.caught))
+    children.push(box)
+  }
   // What was measured, each against its limit: a Go is grounded in the same numbers a block is.
   const checks = window.AgentWardSaved ? window.AgentWardSaved.checksList(data) : []
   if (checks.length) {
@@ -165,6 +172,17 @@ for (const button of document.querySelectorAll('[data-mint]')) {
     sideInput.value = button.dataset.side || 'buy'
     sizeInput.value = button.dataset.size || '1000'
     mintInput.focus()
+  })
+}
+
+// A trap card fills the form like an example and runs the check at once, then brings the answer into view.
+for (const button of document.querySelectorAll('[data-trap]')) {
+  button.addEventListener('click', () => {
+    mintInput.value = button.dataset.trap
+    sideInput.value = button.dataset.side || 'buy'
+    sizeInput.value = button.dataset.size || '1000'
+    form.requestSubmit()
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' })
   })
 }
 

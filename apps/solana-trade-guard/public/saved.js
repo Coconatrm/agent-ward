@@ -4,7 +4,8 @@
 // size_usd × market / exec at market, so it loses size_usd × (1 − market / exec). A sell of tokens worth size_usd at
 // market receives size_usd × exec / market, so it loses size_usd × (1 − exec / market). Any missing or non-positive
 // field, a verdict other than block, or no loss at all gives null: the page then shows the guard's own answer.
-// Also: utcTime (one format for data times) and checksList (what was measured, each against its limit).
+// Also: utcTime (one format for data times), checksList (what was measured, each against its limit) and naiveContrast
+// (what an agent trusting the Jupiter quote alone would have done, and which check caught it).
 (function (root) {
   const positive = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0
 
@@ -78,5 +79,44 @@
     return out
   }
 
-  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, dollars, utcTime, checksList })
+  // Which of the guard's checks a reason belongs to, in the words a reader can follow.
+  const CHECK_OF = {
+    quote_far_from_market: 'price', costly: 'price', quote_better_than_market: 'price', bad_gap: 'price',
+    size_too_large_for_pool: 'pool', thin_pool: 'pool', pool_inactive: 'pool', pool_activity_unknown: 'pool',
+    mint_paused: 'mint', honeypot: 'mint', mint_authority_live: 'mint', freeze_authority_live: 'mint', permanent_delegate: 'mint', decimals_mismatch: 'mint', mint_facts_unavailable: 'mint',
+    no_route: 'route', jupiter_error: 'route', quote_currency: 'route',
+    dry_run_failed: 'dry run',
+    token_not_found: 'data', no_market_price: 'data', coingecko_error: 'data', incomplete_data: 'data', stale_data: 'data', no_data_time: 'data', check_timeout: 'data', no_decimals: 'data', internal_error: 'data', bad_input: 'data'
+  }
+  const CHECK_NAME = {
+    price: 'the Jupiter price against the CoinGecko market price',
+    pool: 'the pool depth and trades from GeckoTerminal',
+    mint: 'the mint read on Solana',
+    route: 'the Jupiter route',
+    'dry run': 'a dry run with your wallet',
+    data: 'a source that could not answer'
+  }
+
+  // What an agent that trusts the Jupiter quote alone would have done with this trade, and what stopped it here.
+  // A quote is a price, not a verdict: such an agent sends every trade Jupiter can route. null when the guard's
+  // answer adds nothing to that (a clean go), or when the answer carries no verdict.
+  function naiveContrast (data) {
+    const verdict = data?.verdict
+    if (!['go', 'no_go', 'block', 'unknown'].includes(verdict)) return null
+    const reasons = Array.isArray(data.reasons) ? data.reasons.filter((r) => r && typeof r.code === 'string') : []
+    const named = (sev) => [...new Set(reasons.filter((r) => sev(r.severity)).map((r) => CHECK_OF[r.code]).filter(Boolean))].map((k) => CHECK_NAME[k])
+    const join = (xs) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]
+    if (verdict === 'go') {
+      const warned = named((s) => s === 'warn')
+      if (!warned.length) return null
+      return { naive: 'A quote-only agent sends it too, without knowing what it holds.', caught: `Agent Ward says go, and discloses what ${join(warned)} found.` }
+    }
+    const by = named((s) => s === verdict)
+    const naive = verdict === 'unknown'
+      ? 'A quote-only agent would have sent it: missing data does not stop a quote.'
+      : 'A quote-only agent would have sent this swap: Jupiter quoted it.'
+    return { naive, caught: by.length ? `Caught by ${join(by)}.` : 'Caught by the guard\'s limits.' }
+  }
+
+  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, dollars, utcTime, checksList, naiveContrast })
 })(globalThis)
