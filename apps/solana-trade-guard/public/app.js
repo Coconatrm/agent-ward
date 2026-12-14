@@ -197,6 +197,47 @@ function withFigures(node, text) {
   return node
 }
 
+// "Connect your agent": the config for the client the reader uses, and an HTTP call they can build and run here.
+const MCP_URL = 'https://agentward.trade/mcp'
+const CLIENTS = {
+  cursor: { code: JSON.stringify({ mcpServers: { 'agent-ward': { url: MCP_URL } } }), hint: 'Paste into ~/.cursor/mcp.json (Windsurf: ~/.codeium/windsurf/mcp_config.json).' },
+  'claude-code': { code: `claude mcp add --transport http agent-ward ${MCP_URL}`, hint: 'Run once in a terminal; the tool is then there in every session.' },
+  'claude-desktop': { code: JSON.stringify({ mcpServers: { 'agent-ward': { command: 'npx', args: ['-y', 'mcp-remote', MCP_URL] } } }), hint: 'Add to claude_desktop_config.json and restart the app. Needs Node.js.' },
+  vscode: { code: JSON.stringify({ servers: { 'agent-ward': { type: 'http', url: MCP_URL } } }), hint: 'Paste into .vscode/mcp.json in your project.' }
+}
+for (const tab of document.querySelectorAll('.client-tab')) {
+  tab.addEventListener('click', () => {
+    const c = CLIENTS[tab.dataset.client]
+    if (!c) return
+    for (const t of document.querySelectorAll('.client-tab')) t.setAttribute('aria-selected', String(t === tab))
+    document.getElementById('mcp-config').textContent = c.code
+    document.getElementById('mcp-hint').textContent = c.hint
+  })
+}
+
+const httpToken = document.getElementById('http-token')
+const httpSide = document.getElementById('http-side')
+const httpSize = document.getElementById('http-size')
+const httpParams = () => new URLSearchParams({ token: httpToken.value, side: httpSide.value, size_usd: httpSize.value })
+function showCurl() {
+  document.getElementById('curl-example').textContent = `curl "https://agentward.trade/api/check?${httpParams().toString()}"`
+}
+for (const input of [httpToken, httpSide, httpSize]) input.addEventListener('change', showCurl)
+document.getElementById('http-run').addEventListener('click', async () => {
+  const run = document.getElementById('http-run')
+  const box = document.getElementById('http-answer-box')
+  const out = document.getElementById('http-answer')
+  run.disabled = true
+  run.textContent = 'Checking…'
+  box.hidden = false
+  out.textContent = 'Asking CoinGecko, Jupiter and Solana…'
+  // The same answer an agent gets, as JSON: the page adds nothing to it.
+  const answer = await requestCheck(httpParams())
+  out.textContent = answer.data ? JSON.stringify(answer.data, null, 2) : answer.message
+  run.disabled = false
+  run.textContent = 'Run it'
+})
+
 // One request to the guard. Resolves to { data } on an answer or { message } with a plain failure sentence.
 async function requestCheck(params) {
   try {

@@ -28,7 +28,7 @@
     </nav>
     <div class="hero-inner">
       <div class="eyebrow">Solana trade guard</div>
-      <h1>Agent Ward</h1>
+      <h1 class="title-with-logo"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path class="logo-body" d="M41 42C86 42 147 6 256 6S426 42 471 42V190Q471 220 467 245H304V159H41ZM41 190H208V277H460Q425 408 256 506Q41 374 41 190Z"/><rect class="logo-dot" x="224" y="186" width="64" height="64"/></svg>Agent Ward</h1>
       <p class="lede">Before an AI agent swaps on Solana, it asks Agent Ward. The guard compares the Jupiter quote with the CoinGecko market price, the pool and the mint, and answers go, no go, blocked or unknown. The agent sends the swap only on go; the guard itself never signs or sends anything.</p>
     </div>
   </header>
@@ -163,16 +163,49 @@
       </div>
       <div class="snippet-grid">
         <article class="snippet-card">
-          <div class="snippet-head"><h3>MCP client config</h3><button class="copy-button" type="button" data-copy="mcp-config">Copy</button></div>
-          <pre><code id="mcp-config">{"mcpServers":{"agent-ward":{"url":"https://agentward.trade/mcp"}}}</code></pre>
+          <h3 class="snippet-step"><span class="step-n">1</span> Add it to your client</h3>
+          <div class="client-tabs" role="tablist" aria-label="MCP client">
+            <button type="button" role="tab" class="client-tab" data-client="cursor" aria-selected="true">Cursor / Windsurf</button>
+            <button type="button" role="tab" class="client-tab" data-client="claude-code" aria-selected="false">Claude Code</button>
+            <button type="button" role="tab" class="client-tab" data-client="claude-desktop" aria-selected="false">Claude Desktop</button>
+            <button type="button" role="tab" class="client-tab" data-client="vscode" aria-selected="false">VS Code</button>
+          </div>
+          <div class="code-box">
+            <pre><code id="mcp-config">{"mcpServers":{"agent-ward":{"url":"https://agentward.trade/mcp"}}}</code></pre>
+            <button class="copy-button" type="button" data-copy="mcp-config">Copy</button>
+          </div>
+          <p class="snippet-hint" id="mcp-hint">Paste into ~/.cursor/mcp.json (Windsurf: ~/.codeium/windsurf/mcp_config.json).</p>
         </article>
         <article class="snippet-card">
-          <div class="snippet-head"><h3>Tool signature</h3><button class="copy-button" type="button" data-copy="tool-signature">Copy</button></div>
-          <pre><code id="tool-signature">check_trade(token, side, size_usd, wallet?)</code></pre>
+          <h3 class="snippet-step"><span class="step-n">2</span> Call one tool before every swap</h3>
+          <div class="code-box">
+            <pre><code id="tool-signature">check_trade(<span class="param" data-tip="The token's Solana mint address." tabindex="0">token</span>, <span class="param" data-tip="buy or sell." tabindex="0">side</span>, <span class="param" data-tip="The trade size in US dollars." tabindex="0">size_usd</span>, <span class="param" data-tip="Optional: your address, for a dry run of the real swap." tabindex="0">wallet?</span>)</code></pre>
+            <button class="copy-button" type="button" data-copy="tool-signature">Copy</button>
+          </div>
+          <p class="snippet-hint">Send the swap only when the verdict is <code>go</code>. Hover a parameter to read it.</p>
         </article>
         <article class="snippet-card">
-          <div class="snippet-head"><h3>HTTP check</h3><button class="copy-button" type="button" data-copy="curl-example">Copy</button></div>
-          <pre><code id="curl-example">curl "https://agentward.trade/api/check?token=&lt;mint&gt;&amp;side=buy&amp;size_usd=1000"</code></pre>
+          <h3 class="snippet-step"><span class="step-n">3</span> Or call it over HTTP, and see what your agent gets</h3>
+          <div class="http-builder">
+            <label>Token <select id="http-token">
+              <option value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</option>
+              <option value="So11111111111111111111111111111111111111112">SOL</option>
+              <option value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</option>
+              <option value="Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh">NVDAx</option>
+              <option value="2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo">PYUSD</option>
+            </select></label>
+            <label>Side <select id="http-side"><option value="buy">buy</option><option value="sell">sell</option></select></label>
+            <label>Size, $ <select id="http-size"><option>1000</option><option>10000</option><option>100000</option><option>1000000</option></select></label>
+            <button type="button" id="http-run" class="http-run">Run it</button>
+          </div>
+          <div class="code-box">
+            <pre><code id="curl-example">curl "https://agentward.trade/api/check?token=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&amp;side=buy&amp;size_usd=1000"</code></pre>
+            <button class="copy-button" type="button" data-copy="curl-example">Copy</button>
+          </div>
+          <div class="code-box http-answer" id="http-answer-box" hidden>
+            <pre><code id="http-answer"></code></pre>
+            <button class="copy-button" type="button" data-copy="http-answer">Copy</button>
+          </div>
         </article>
       </div>
     </section>

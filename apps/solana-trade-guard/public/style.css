@@ -275,3 +275,38 @@ html[data-theme="linen"] .trap-run { border-width: 1px; border-radius: 999px; }
 .contrast p { margin: 0; }
 .contrast-naive { color: var(--muted-text); }
 .contrast-caught { font-weight: 700; }
+
+/* "Connect your agent": numbered steps, Copy inside each code box, client tabs, an HTTP call built and run here. */
+.snippet-card { padding: 14px 14px 16px; }
+.snippet-step { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; }
+.step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fill-text); font-size: 13px; font-weight: 800; flex: none; }
+.code-box { position: relative; margin: 0; }
+.code-box pre { margin: 0; padding: 12px 84px 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-x: auto; }
+.code-box .copy-button { position: absolute; top: 8px; right: 8px; background: var(--surface); }
+.code-box + .code-box { margin-top: 8px; }
+.snippet-hint { margin: 8px 0 0; color: var(--muted-text); font-size: 13px; }
+.client-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.client-tab { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted-text); font: inherit; font-size: 13px; cursor: pointer; }
+.client-tab:hover { border-color: var(--accent); color: var(--text); }
+.client-tab[aria-selected="true"] { border-color: var(--text); background: var(--text); color: var(--background); }
+.param { border-bottom: 1px dotted var(--accent); }
+.http-builder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 8px; }
+.http-builder label { display: flex; flex-direction: column; gap: 3px; color: var(--muted-text); font-size: 12px; font-weight: 700; }
+.http-builder select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.http-run { padding: 7px 16px; border: 2px solid var(--text); border-radius: 6px; background: var(--fill); color: var(--fill-text); font: inherit; font-weight: 800; cursor: pointer; }
+.http-run:disabled { opacity: .6; cursor: wait; }
+.http-answer[hidden] { display: none; }
+.http-answer pre { max-height: 320px; overflow: auto; font-size: 12.5px; }
+@media (max-width: 460px) { .code-box pre { padding-right: 14px; padding-top: 40px; } }
+
+/* The shield, coloured per theme: cream with orange on the light theme's navy hero, navy with rust on the dark
+   theme's cream hero, the soft pair on linen. A system choice follows the same rule. */
+:root { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; }
+@media (prefers-color-scheme: dark) { :root { --logo-body: #101A2D; --logo-dot: #B93600; } }
+html[data-theme="light"] { --logo-body: #FFF1D2; --logo-dot: #FF6B2C; }
+html[data-theme="dark"] { --logo-body: #101A2D; --logo-dot: #B93600; }
+html[data-theme="linen"] { --logo-body: #3E3835; --logo-dot: #8F5440; }
+.title-with-logo { display: flex; align-items: center; gap: .18em; }
+.logo { width: .86em; height: .86em; flex: none; }
+.logo-body { fill: var(--logo-body); }
+.logo-dot { fill: var(--logo-dot); }
