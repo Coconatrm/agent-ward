@@ -38,7 +38,21 @@
       <h2 id="demo-title" class="visually-hidden">One-click demo</h2>
       <button id="demo-button" class="demo-button" type="button" data-demo-size="1000000">Let an agent buy $1,000,000 of NVDAx</button>
       <div id="demo-result" class="demo-result" aria-live="polite" aria-busy="false">
-        <p class="demo-hint">An agent is about to send this order. Press the button and Agent Ward checks it live: the Jupiter quote against the CoinGecko market price, the pool and the mint. The answer appears here in a few seconds.</p>
+        <div class="demo-ticket">
+          <p class="ticket-head"><span class="ticket-state">Waiting for a check</span><span>An agent is about to send this order</span></p>
+          <dl class="ticket-order">
+            <div><dt>Side</dt><dd>Buy</dd></div>
+            <div><dt>Token</dt><dd>NVDAx</dd></div>
+            <div><dt>Size</dt><dd>$1,000,000</dd></div>
+            <div><dt>Route</dt><dd>Jupiter</dd></div>
+          </dl>
+          <ol class="ticket-checks">
+            <li><span class="check-dot" aria-hidden="true"></span>Jupiter quote against the CoinGecko market price</li>
+            <li><span class="check-dot" aria-hidden="true"></span>The pool: is it deep enough for this size</li>
+            <li><span class="check-dot" aria-hidden="true"></span>The mint on Solana: can it be minted, frozen or paused</li>
+          </ol>
+          <p class="ticket-foot">Press the button above: the live answer replaces this card in a few seconds.</p>
+        </div>
       </div>
       <button id="demo-small" class="demo-small" type="button" data-demo-size="1000">or try $1,000 → Go</button>
     </section>

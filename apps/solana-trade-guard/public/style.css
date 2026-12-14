@@ -167,7 +167,19 @@ main section.demo { padding: 44px 0 40px; }
 .check-bad .check-mark { color: var(--flag-red-bg); }
 .check-warn .check-mark { color: var(--accent); }
 /* The demo's reserved space reads as a waiting answer, not an empty box. */
-.demo-result:has(> .demo-hint:only-child) { display: flex; align-items: center; border: 2px dashed var(--muted-text); padding: 18px; margin-top: 18px; }
+.demo-result:has(> .demo-hint:only-child) { display: flex; align-items: center; border: 1px solid var(--border); background: var(--surface); padding: 18px; margin-top: 18px; }
+/* Before the first press: the order the agent is about to send, and the three checks it will go through. */
+.demo-ticket { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--border); border-left: 5px solid var(--fill); background: var(--surface); }
+.ticket-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; color: var(--muted-text); }
+.ticket-state { padding: 2px 9px; border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.ticket-order { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.ticket-order dt { color: var(--muted-text); font-size: 12px; }
+.ticket-order dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; }
+.ticket-checks { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.ticket-checks li { display: flex; align-items: center; gap: 10px; }
+.check-dot { width: 10px; height: 10px; flex: none; border: 2px solid var(--muted-text); border-radius: 50%; }
+.ticket-foot { margin: 0; color: var(--muted-text); font-size: 13px; }
+@media (max-width: 720px) { .ticket-order { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* CoinGecko attribution under each answer, close to the numbers it covers. */
 .result .attribution, .demo-result .attribution { margin: 8px 0 0; color: var(--muted-text); font-size: 12px; }
 .attribution a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
