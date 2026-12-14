@@ -64,7 +64,9 @@ try {
   check('HTML has no inline script content', scriptBodies.every((text) => text === ''))
   check('HTML has no style attribute', !/\sstyle\s*=/i.test(html))
   const links = [...html.matchAll(/\s(?:src|href)="([^"]+)"/gi)].map((match) => match[1])
-  check('HTML has no external source except Premium Desk', links.every((value) => !/^https?:\/\//i.test(value) || value === 'https://premiumdesk.xyz/'), JSON.stringify(links))
+  // two outbound links, both plain navigation: the sibling desk and this guard's own public source code
+  const allowedExternal = new Set(['https://premiumdesk.xyz/', 'https://github.com/Coconatrm/agent-ward'])
+  check('HTML has no external source except Premium Desk and its own source code', links.every((value) => !/^https?:\/\//i.test(value) || allowedExternal.has(value)), JSON.stringify(links))
   check('app.js avoids unsafe DOM and code execution APIs', !app.includes('innerHTML') && !/\beval\s*\(/.test(app))
   check('app.js fetches only a relative check URL', /fetch\('\/api\/check\?'/.test(app) && !/fetch\s*\(\s*['"]https?:\/\//i.test(app))
 
