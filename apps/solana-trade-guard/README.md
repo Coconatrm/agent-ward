@@ -43,7 +43,7 @@ Health: https://agentward.trade/api/health
   the same code runs on the keyed plan. Keys are read from the environment only and never appear in an answer, a log,
   the ledger or a fixture (tests check all four).
 
-Node 20.3 or later (the code uses `AbortSignal.any`), no npm install needed for the guard.
+Node 20.12 or later (`process.loadEnvFile` reads the `.env`; older versions ignore it), no npm install needed for the guard.
 
 ## Use it from an agent (MCP)
 

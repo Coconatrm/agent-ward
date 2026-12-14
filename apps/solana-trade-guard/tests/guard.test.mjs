@@ -259,6 +259,22 @@ for (const [label, trade] of [
   check(label + ': zero source entries', result.sources.length === 0)
 }
 
+{
+  const named = {
+    'bad mint': [{ token: 'not-a-mint', side: 'buy', size_usd: 100 }, 'Unknown: the token is not a Solana mint address, so nothing was checked.'],
+    'bad side': [{ token: TOKEN, side: 'hold', size_usd: 100 }, 'Unknown: the side must be buy or sell, so nothing was checked.'],
+    'bad size': [{ token: TOKEN, side: 'buy', size_usd: 0 }, 'Unknown: the size must be a number of dollars from 1 to 1,000,000, so nothing was checked.']
+  }
+  for (const [label, [trade, answer]] of Object.entries(named)) {
+    const result = await setup().guard.checkTrade(trade)
+    check(label + ': the answer names the field', result.answer === answer, result.answer)
+  }
+}
+{
+  const result = await setup({ gap: 0.5 }).guard.checkTrade({ token: TOKEN, side: 'sell', size_usd: 100 })
+  check('a go on a sell says it gets less than the market, not that it costs over it', result.verdict === 'go' && /^Go(, with [^:]+)?: a \$100 sell gets 0\.5% less than the CoinGecko market price, inside the 1% limit\./.test(result.answer), result.answer)
+}
+
 console.log('clean result shape')
 const clean = await runCase('clean trade', {}, {}, 'go')
 check('clean answer starts Go', clean.result.answer.startsWith('Go:'))

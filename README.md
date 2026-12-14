@@ -19,7 +19,7 @@ live, not stored). *or try $1,000* answers `Go` on the same token.
 { "mcpServers": { "agent-ward": { "url": "https://agentward.trade/mcp" } } }
 ```
 
-Run it locally with Node 20.3 or later, no npm install:
+Run it locally with Node 20.12 or later, no npm install:
 
 ```
 cp apps/solana-trade-guard/.env.example apps/solana-trade-guard/.env   # optional: a CoinGecko key; no real keys in the example

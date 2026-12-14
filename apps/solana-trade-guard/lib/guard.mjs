@@ -112,12 +112,13 @@ function oldestDataTime(results) {
   return timed.sort((a, b) => a.time - b.time)[0].value
 }
 
+// The first invalid field, named in words an agent or a person can act on; null when the input is valid.
 function invalidInput({ token, side, size_usd: sizeUsd, wallet }) {
-  if (typeof token !== 'string' || !BASE58_ADDRESS.test(token)) return true
-  if (side !== 'buy' && side !== 'sell') return true
-  if (typeof sizeUsd !== 'number' || !Number.isFinite(sizeUsd) || sizeUsd < 1 || sizeUsd > 1_000_000) return true
-  if (wallet != null && (typeof wallet !== 'string' || !BASE58_ADDRESS.test(wallet))) return true
-  return false
+  if (typeof token !== 'string' || !BASE58_ADDRESS.test(token)) return 'the token is not a Solana mint address'
+  if (side !== 'buy' && side !== 'sell') return 'the side must be buy or sell'
+  if (typeof sizeUsd !== 'number' || !Number.isFinite(sizeUsd) || sizeUsd < 1 || sizeUsd > 1_000_000) return 'the size must be a number of dollars from 1 to 1,000,000'
+  if (wallet != null && (typeof wallet !== 'string' || !BASE58_ADDRESS.test(wallet))) return 'the wallet is not a Solana address'
+  return null
 }
 
 function reason(code, severity, text) {
@@ -150,6 +151,7 @@ function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity
     const head = warnings.length ? `Go, with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}` : 'Go'
     const tail = warnings.length ? ` Warning${warnings.length === 1 ? '' : 's'}: ${warnings.map((item) => WARNING_LABELS[item.code] || lowerFirst(item.text.replace(/\.$/, ''))).join('; ')}.` : ''
     if (gapPct < 0) return `${head}: the Jupiter price for this ${answerDollars(sizeUsd)} ${side} is ${percent(Math.abs(gapPct))} better than the CoinGecko market price.${tail}`
+    if (side === 'sell') return `${head}: a ${answerDollars(sizeUsd)} sell gets ${percent(gapPct)} less than the CoinGecko market price, inside the ${percent(thresholds.noGoGapPct)} limit.${tail}`
     return `${head}: a ${answerDollars(sizeUsd)} ${side} costs ${percent(gapPct)} over the CoinGecko market price, inside the ${percent(thresholds.noGoGapPct)} limit.${tail}`
   }
   if (!main) return 'Unknown: one required market check could not be completed.'
@@ -158,7 +160,7 @@ function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity
   if (main.code === 'size_too_large_for_pool') return `Blocked: this ${answerDollars(sizeUsd)} ${side} is more than ${percent(thresholds.maxSizeShareOfPool * 100)} of the deepest dollar pool (${answerDollars(liquidity)} of liquidity), so the price would move against you.`
   if (main.code === 'token_not_found') return 'Unknown: the CoinGecko service returned 404 because it has no record of this token, so the quote cannot be checked.'
   if (main.code === 'quote_currency') return 'Unknown: this is USDC, the currency the guard prices every trade in, so there is nothing to swap. Check the token you want to buy or sell.'
-  if (main.code === 'bad_input') return 'Unknown: input validation found 1 invalid trade field, so no provider was called.'
+  if (main.code === 'bad_input') return `Unknown: ${main.text.replace(/^Bad input: /, '').replace(/\.$/, '')}, so nothing was checked.`
   if (main.code === 'no_market_price') return 'Unknown: the CoinGecko response has no usable market price for this token.'
   if (main.code === 'pool_inactive') return 'Blocked: the deepest dollar pool recorded 0 transactions in the last 24 hours.'
   if (main.code === 'no_route') return 'Blocked: the Jupiter router found 0 routes for this trade.'
@@ -247,8 +249,9 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
       return output
     }
 
-    if (invalidInput({ token, side, size_usd: sizeUsd, wallet })) {
-      output.reasons.push(reason('bad_input', 'unknown', 'Input validation found 1 invalid trade field.'))
+    const invalid = invalidInput({ token, side, size_usd: sizeUsd, wallet })
+    if (invalid) {
+      output.reasons.push(reason('bad_input', 'unknown', `Bad input: ${invalid}.`))
       output.answer = answerFor({ verdict: output.verdict, main: output.reasons[0], side, sizeUsd, gapPct: null, thresholds: limits, liquidity: null })
       return finish()
     }
