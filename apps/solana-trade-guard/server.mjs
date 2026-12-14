@@ -22,6 +22,8 @@ const STATIC_ASSETS = Object.freeze({
   app: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'app.js')), type: 'text/javascript; charset=utf-8' }),
   saved: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'saved.js')), type: 'text/javascript; charset=utf-8' }),
   theme: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'theme.js')), type: 'text/javascript; charset=utf-8' }),
+  favicon: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'favicon.svg')), type: 'image/svg+xml' }),
+  ogImage: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'og.jpg')), type: 'image/jpeg' }),
   martianMono: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'fonts', 'martian-mono-latin.woff2')), type: 'font/woff2' })
 })
 const STATIC_ROUTES = Object.freeze({
@@ -31,6 +33,9 @@ const STATIC_ROUTES = Object.freeze({
   '/app.js': STATIC_ASSETS.app,
   '/saved.js': STATIC_ASSETS.saved,
   '/theme.js': STATIC_ASSETS.theme,
+  '/favicon.svg': STATIC_ASSETS.favicon,
+  '/favicon.ico': STATIC_ASSETS.favicon,
+  '/og.jpg': STATIC_ASSETS.ogImage,
   '/fonts/martian-mono-latin.woff2': STATIC_ASSETS.martianMono
 })
 

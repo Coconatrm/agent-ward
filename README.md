@@ -19,15 +19,61 @@ live, not stored). *or try $1,000* answers `Go` on the same token.
 { "mcpServers": { "agent-ward": { "url": "https://agentward.trade/mcp" } } }
 ```
 
-Run it locally with Node 20 or later, no npm install:
+Run it locally with Node 20.3 or later, no npm install:
 
 ```
+cp apps/solana-trade-guard/.env.example apps/solana-trade-guard/.env   # optional: a CoinGecko key; no real keys in the example
 node apps/solana-trade-guard/server.mjs
 ```
 
+Then open http://127.0.0.1:8788/ or `http://127.0.0.1:8788/api/check?token=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&side=buy&size_usd=1000`.
+Without a key the public CoinGecko plan allows about two checks a minute (the third in a row answers `Unknown` on a
+429); with a key a check takes a few seconds. The quickest trial needs no setup: https://agentward.trade/.
+
+Stdio MCP: `node apps/solana-trade-guard/mcp-stdio.mjs`.
+
 A recorded run of an LLM agent that calls the guard before five orders, and stops on a block: [apps/solana-trade-guard/docs/agent-transcript.md](apps/solana-trade-guard/docs/agent-transcript.md).
 
-The full description, the decision rule, how the CoinGecko API and Solana are used, and the stated limits are in
+## The decision rule
+
+Written before any run; the numbers are parameters in `apps/solana-trade-guard/lib/guard.mjs` (`THRESHOLDS`). The
+guard answers; the agent sends the swap only on `go`.
+
+| Verdict | When |
+|--|--|
+| `unknown` | the token is not on CoinGecko, a provider failed, the market price is missing, the mint cannot be read on chain, or a data time is missing. Never a `go`. |
+| `block` | the quote is more than 3% worse than the market price; the deepest dollar pool holds under $10,000; the order is more than 2% of that pool; the pool had no trade in 24 hours; Jupiter has no route; the token is flagged as a honeypot; the mint is paused |
+| `no_go` | the quote is 1% to 3% worse than the market price; or, with a wallet, the dry run of the swap fails (the cause is named) |
+| `go` | none of the above, with every required number present; a `go` that carries warnings says "Go, with N warnings" and names them |
+
+## How CoinGecko API is used
+
+| Endpoint | For |
+|--|--|
+| `/onchain/networks/solana/tokens/{mint}` | the market price in USD, symbol, decimals: the reference every quote is measured against |
+| `/onchain/networks/solana/tokens/{mint}/info` | security flags: honeypot, mint and freeze authority (fallback when the chain read fails) |
+| `/onchain/networks/solana/tokens/{mint}/pools` | the deepest pool against a dollar stable, its liquidity and 24 h activity |
+
+Every answer carries its sources (endpoint and fetch time) and an `attribution` object; the page shows "Price data by
+CoinGecko" and "On-chain data by GeckoTerminal", linked, under each result.
+
+## How Solana is used
+
+- **On-chain mint read** (`getMultipleAccounts`, jsonParsed): decimals, mint and freeze authority, Token-2022
+  extensions (pausable, permanent delegate). The chain wins over REST where both exist.
+- **Jupiter** quote for the exact size and route, and, given a wallet, the swap transaction it would build.
+- **`simulateTransaction`** of that swap for the wallet: would it succeed, and if not, why. Never signed or sent.
+
+## Beyond a price check
+
+The track brief asks for an MCP tool that compares a swap quote with the CoinGecko price. Agent Ward also reads the
+mint on Solana (authorities, pause, permanent delegate), checks the size against the deepest dollar pool, dry-runs the
+swap for a given wallet, answers `unknown` instead of guessing whenever a source fails (a randomized test checks that
+no combination of bad conditions returns `go`), keeps a local decision ledger of every check, and ships its tests
+(every file in `apps/*/tests` runs with plain `node`). The CoinGecko client, the mint read and the pool pick are shared
+with our other Solana app, Premium Desk (`apps/solana-premium-desk/lib/`, https://premiumdesk.xyz/).
+
+The full description, the MCP tool, the dry run and the stated limits are in
 [apps/solana-trade-guard/README.md](apps/solana-trade-guard/README.md).
 
 ## Screenshots

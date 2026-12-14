@@ -1,4 +1,4 @@
-import { ATTRIBUTION, planFromEnv, tokenData, tokenInfo, tokenPools } from '../../solana-premium-desk/lib/coingecko.mjs'
+import { planFromEnv, tokenData, tokenInfo, tokenPools } from '../../solana-premium-desk/lib/coingecko.mjs'
 import { poolRows } from '../../solana-premium-desk/lib/pools.mjs'
 import { executionPriceUsd, maskSecrets, simulate, toRawAmount } from '../../solana-common/lib/jupiter.mjs'
 
@@ -8,6 +8,13 @@ export const THRESHOLDS = Object.freeze({
   minPoolUsd: 10_000,
   maxSizeShareOfPool: 0.02,
   maxDataAgeS: 300
+})
+
+// Attribution travels with every answer so a client can show it next to the numbers. "Price data by CoinGecko" links to
+// coingecko.com and the on-chain line to GeckoTerminal, as the CoinGecko attribution guide pairs them.
+export const ATTRIBUTION = Object.freeze({
+  coingecko: Object.freeze({ text: 'Price data by CoinGecko', href: 'https://www.coingecko.com' }),
+  geckoterminal: Object.freeze({ text: 'On-chain data by GeckoTerminal', href: 'https://www.geckoterminal.com' })
 })
 
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -48,7 +55,30 @@ const displayNumber = (number, maximumFractionDigits = 3) => Number(number).toLo
 const dollars = (number) => '$' + displayNumber(number, 2)
 const answerDollars = (number) => '$' + Math.round(Number(number)).toLocaleString('en-US', { maximumFractionDigits: 0 })
 const percent = (number) => displayNumber(number, 3) + '%'
-const lowerFirst = (text) => text ? text[0].toLowerCase() + text.slice(1) : text
+// Lower the first letter of a reason so it reads inside a sentence, but never a name: CoinGecko, Jupiter, Solana.
+const lowerFirst = (text) => !text || /^(?:CoinGecko|GeckoTerminal|Jupiter|Solana|USDC)\b/.test(text) || /^[A-Z]{2}/.test(text) ? text : text[0].toLowerCase() + text.slice(1)
+
+// Short names for the warnings a Go carries, so a Go with warnings never reads as a clean Go.
+const WARNING_LABELS = Object.freeze({
+  mint_authority_live: 'a live mint authority',
+  freeze_authority_live: 'a live freeze authority',
+  permanent_delegate: 'a permanent delegate',
+  decimals_mismatch: 'chain and CoinGecko decimals differ',
+  quote_better_than_market: 'the quote is suspiciously better than market',
+  pool_activity_unknown: 'no 24 h activity count for the pool'
+})
+
+// The common reasons a simulated swap fails, in plain words. Buys are quoted USDC to token, so a buy needs USDC.
+export function dryRunCause(err) {
+  if (err == null) return null
+  if (err === 'InvalidAccountForFee' || err === 'AccountNotFound') return 'the wallet cannot pay the network fee: it holds no SOL or does not exist on chain'
+  if (err === 'InsufficientFundsForFee') return 'the wallet does not hold enough SOL for the network fee'
+  const instruction = err && typeof err === 'object' && Array.isArray(err.InstructionError) ? err.InstructionError[1] : null
+  if (instruction && typeof instruction === 'object' && instruction.Custom === 1) return 'the wallet does not hold enough of the token it would pay with (USDC for a buy)'
+  if (typeof err === 'string') return `Solana returned ${err.replace(/[^A-Za-z0-9_]/g, '').slice(0, 60)}`
+  if (instruction != null) return `Solana returned an instruction error (${typeof instruction === 'string' ? instruction.replace(/[^A-Za-z0-9_]/g, '').slice(0, 60) : JSON.stringify(instruction).replace(/[^A-Za-z0-9_:{}]/g, '').slice(0, 60)})`
+  return 'Solana returned an error for the simulated swap'
+}
 const safeTokenText = (value) => typeof value === 'string'
   ? value.replace(/[\x00-\x1f\x7f-\x9f]/g, '').slice(0, 40)
   : null
@@ -117,10 +147,13 @@ export function mainReason(reasons, verdict) {
   return [...available].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])[0] || null
 }
 
-function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity }) {
+function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity, reasons = [], dryRun = null }) {
   if (verdict === 'go') {
-    if (gapPct < 0) return `Go: the Jupiter price for this ${answerDollars(sizeUsd)} ${side} is ${percent(Math.abs(gapPct))} better than the CoinGecko market price.`
-    return `Go: a ${answerDollars(sizeUsd)} ${side} costs ${percent(gapPct)} over the CoinGecko market price, inside the ${percent(thresholds.noGoGapPct)} limit.`
+    const warnings = reasons.filter((item) => item.severity === 'warn')
+    const head = warnings.length ? `Go, with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}` : 'Go'
+    const tail = warnings.length ? ` Warning${warnings.length === 1 ? '' : 's'}: ${warnings.map((item) => WARNING_LABELS[item.code] || lowerFirst(item.text.replace(/\.$/, ''))).join('; ')}.` : ''
+    if (gapPct < 0) return `${head}: the Jupiter price for this ${answerDollars(sizeUsd)} ${side} is ${percent(Math.abs(gapPct))} better than the CoinGecko market price.${tail}`
+    return `${head}: a ${answerDollars(sizeUsd)} ${side} costs ${percent(gapPct)} over the CoinGecko market price, inside the ${percent(thresholds.noGoGapPct)} limit.${tail}`
   }
   if (!main) return 'Unknown: one required market check could not be completed.'
   if (main.code === 'quote_far_from_market') return `Blocked: the Jupiter price for this ${answerDollars(sizeUsd)} ${side} is ${percent(gapPct)} worse than the CoinGecko market price (limit ${percent(thresholds.blockGapPct)}).`
@@ -134,7 +167,10 @@ function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity
   if (main.code === 'no_route') return 'Blocked: the Jupiter router found 0 routes for this trade.'
   if (main.code === 'honeypot') return 'Blocked: the CoinGecko data reports 1 honeypot flag for this token.'
   if (main.code === 'mint_paused') return 'Blocked: on-chain mint facts report 1 paused mint.'
-  if (main.code === 'dry_run_failed') return 'No go: the dry run reported that this swap would fail.'
+  if (main.code === 'dry_run_failed') {
+    const cause = dryRunCause(dryRun?.err)
+    return cause ? `No go: the dry run of this swap failed because ${cause}.` : 'No go: the dry run reported that this swap would fail.'
+  }
   if (main.code === 'check_timeout') return 'Unknown: the trade check exceeded its deadline.'
   if (main.code === 'internal_error') return 'Unknown: the guard hit an internal error, so this trade was not checked.'
   const prefix = verdict === 'block' ? 'Blocked' : verdict === 'no_go' ? 'No go' : 'Unknown'
@@ -466,7 +502,11 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
           const unavailableIsUnknown = ['rpc_error', 'timeout', 'bad_response'].includes(simulation?.error)
           output.reasons.push(reason('dry_run_unavailable', unavailableIsUnknown ? 'unknown' : 'info', 'The dry run was unavailable after 1 simulation failure.'))
         }
-        else if (simulation.would_succeed === false) output.reasons.push(reason('dry_run_failed', 'no_go', 'The dry run reported 1 failed simulation.'))
+        else if (simulation.would_succeed === false) {
+          const cause = dryRunCause(simulation.err)
+          output.dry_run.cause = cause
+          output.reasons.push(reason('dry_run_failed', 'no_go', cause ? `The dry run failed: ${cause}.` : 'The dry run reported 1 failed simulation.'))
+        }
       }
     }
 
@@ -482,7 +522,7 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
             : 'data_time'
       output.reasons.push(reason('incomplete_data', 'unknown', `The required ${missing} field is missing.`))
     }
-    output.answer = answerFor({ verdict: output.verdict, main: mainReason(output.reasons, output.verdict), side, sizeUsd, gapPct: output.quote.gap_pct, thresholds: limits, liquidity: output.pool.liquidity_usd })
+    output.answer = answerFor({ verdict: output.verdict, main: mainReason(output.reasons, output.verdict), side, sizeUsd, gapPct: output.quote.gap_pct, thresholds: limits, liquidity: output.pool.liquidity_usd, reasons: output.reasons, dryRun: output.dry_run })
     return finish()
   }
 

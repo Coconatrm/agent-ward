@@ -68,8 +68,15 @@ try {
   check('HTML has no style attribute', !/\sstyle\s*=/i.test(html))
   const links = [...html.matchAll(/\s(?:src|href)="([^"]+)"/gi)].map((match) => match[1])
   // two outbound links, both plain navigation: the sibling desk and this guard's own public source code
-  const allowedExternal = new Set(['https://premiumdesk.xyz/', 'https://github.com/Coconatrm/agent-ward'])
-  check('HTML has no external source except Premium Desk and its own source code', links.every((value) => !/^https?:\/\//i.test(value) || allowedExternal.has(value)), JSON.stringify(links))
+  // plus the CoinGecko and GeckoTerminal attribution links (attribution guide) and the page's own canonical URL
+  const allowedExternal = new Set(['https://premiumdesk.xyz/', 'https://github.com/Coconatrm/agent-ward', 'https://www.coingecko.com', 'https://www.geckoterminal.com', 'https://agentward.trade/'])
+  check('the footer links the CoinGecko and GeckoTerminal attribution', html.includes('<a href="https://www.coingecko.com" target="_blank" rel="noopener">Price data by CoinGecko</a>') && html.includes('>On-chain data by GeckoTerminal</a>'))
+  check('the page has a canonical URL, a favicon and Open Graph tags', html.includes('<link rel="canonical" href="https://agentward.trade/">') && html.includes('rel="icon"') && html.includes('property="og:image" content="https://agentward.trade/og.jpg"') && html.includes('name="twitter:card"'))
+  for (const [route, type] of [['/favicon.svg', 'image/svg+xml'], ['/og.jpg', 'image/jpeg']]) {
+    const response = await fetch(base + route)
+    check(`${route} is served as ${type} with the page CSP`, response.status === 200 && response.headers.get('content-type') === type && response.headers.get('content-security-policy') === CSP && (await response.arrayBuffer()).byteLength > 0)
+  }
+  check('HTML has no external source except Premium Desk, its own source code and attribution', links.every((value) => !/^https?:\/\//i.test(value) || allowedExternal.has(value)), JSON.stringify(links))
   check('app.js avoids unsafe DOM and code execution APIs', !app.includes('innerHTML') && !/\beval\s*\(/.test(app))
   check('app.js fetches only a relative check URL', /fetch\('\/api\/check\?'/.test(app) && !/fetch\s*\(\s*['"]https?:\/\//i.test(app))
 

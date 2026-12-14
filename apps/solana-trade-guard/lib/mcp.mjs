@@ -2,7 +2,8 @@ export const SUPPORTED_PROTOCOL_VERSIONS = Object.freeze(['2025-06-18', '2025-03
 
 export const CHECK_TRADE_TOOL = Object.freeze({
   name: 'check_trade',
-  description: 'Call BEFORE any swap on Solana. Blocks the trade when the Jupiter quote and the CoinGecko market price disagree, the pool is thin, or the data is stale.',
+  title: 'Check a Solana trade before sending it',
+  description: 'Call BEFORE any swap on Solana. Compares the Jupiter quote for the exact size with the CoinGecko market price, the deepest dollar pool and the mint on chain, and returns go, no_go, block or unknown with the reasons. Do not sign or send the swap unless the verdict is go. Read-only: it never signs or sends a transaction.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -13,6 +14,39 @@ export const CHECK_TRADE_TOOL = Object.freeze({
     },
     required: ['token', 'side', 'size_usd'],
     additionalProperties: false
+  },
+  // Every answer, including a timeout or bad input, carries these fields; the rest of the result is described in the README.
+  outputSchema: {
+    type: 'object',
+    properties: {
+      answer: { type: 'string', description: 'One plain sentence that starts with the verdict.' },
+      verdict: { type: 'string', enum: ['go', 'no_go', 'block', 'unknown'] },
+      mode: { type: 'string', enum: ['live', 'replay'] },
+      reasons: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            code: { type: 'string' },
+            severity: { type: 'string', enum: ['unknown', 'block', 'no_go', 'warn', 'info'] },
+            text: { type: 'string' }
+          },
+          required: ['code', 'severity', 'text']
+        }
+      },
+      data_time: { type: ['string', 'null'], description: 'When the oldest source answered (ISO 8601, UTC).' },
+      checked_at: { type: 'string' },
+      sources: { type: 'array', items: { type: 'object' } },
+      attribution: { type: 'object' }
+    },
+    required: ['answer', 'verdict', 'mode', 'reasons', 'data_time', 'checked_at', 'sources', 'attribution']
+  },
+  annotations: {
+    title: 'Check a Solana trade before sending it',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true
   }
 })
 
@@ -81,7 +115,7 @@ export function createMcpHandler({ guard } = {}) {
           result: {
             protocolVersion: selectedVersion,
             capabilities: { tools: {} },
-            serverInfo: { name: 'solana-trade-guard', version: '1.0.0' }
+            serverInfo: { name: 'agent-ward', title: 'Agent Ward', version: '1.1.0' }
           }
         }
       }

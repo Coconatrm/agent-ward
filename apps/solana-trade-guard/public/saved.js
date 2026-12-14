@@ -68,8 +68,12 @@
       const clean = s.mint_authority === 'no' && s.freeze_authority === 'no' && !s.permanent_delegate
       out.push({ ok: s.paused !== true, warn: s.paused !== true && !clean, text: `Mint: ${parts.join(', ')} (read on Solana${clean || s.paused === true ? '' : '; disclosed, not a block'}).` })
     }
-    if (num(data?.data_age_s) && num(t.maxDataAgeS)) {
-      out.push({ ok: data.data_age_s <= t.maxDataAgeS, text: `Freshness: the oldest data is ${data.data_age_s} s old (blocked above ${t.maxDataAgeS} s).` })
+    // A live check fetches every source while it runs, so its age is fetch time and says nothing about how old the
+    // provider's own price is; only a replay of recorded data has an age worth measuring against the limit.
+    if (data?.mode === 'replay' && num(data?.data_age_s) && num(t.maxDataAgeS)) {
+      out.push({ ok: data.data_age_s <= t.maxDataAgeS, text: `Freshness: the recorded data is ${data.data_age_s} s old (blocked above ${t.maxDataAgeS} s).` })
+    } else if (data?.mode === 'live' && typeof data?.data_time === 'string') {
+      out.push({ ok: true, text: 'Freshness: every source was fetched live for this check; the data time below is when each one answered.' })
     }
     return out
   }

@@ -25,6 +25,10 @@ check('tool description starts with the required warning', tool.description.star
 check('schema requires token, side, and size_usd', JSON.stringify(tool.inputSchema.required) === JSON.stringify(['token', 'side', 'size_usd']))
 check('schema constrains side and size', tool.inputSchema.properties.side.enum.includes('sell') && tool.inputSchema.properties.size_usd.maximum === 1_000_000)
 check('exported tool matches listed tool', CHECK_TRADE_TOOL === tool)
+check('the server is named agent-ward, as the README and landing call it', initialized.body.result.serverInfo.name === 'agent-ward')
+check('the tool is annotated read-only and not destructive', tool.annotations.readOnlyHint === true && tool.annotations.destructiveHint === false && typeof tool.title === 'string')
+check('the tool says the agent must not send unless go', tool.description.includes('Do not sign or send the swap unless the verdict is go.') && !/\bBlocks the trade\b/.test(tool.description))
+check('the output schema requires the verdict fields every answer carries', tool.outputSchema.type === 'object' && ['answer', 'verdict', 'mode', 'reasons', 'data_time', 'checked_at', 'sources', 'attribution'].every((key) => tool.outputSchema.required.includes(key)))
 
 console.log('tool call')
 const called = await call(3, 'tools/call', { name: 'check_trade', arguments: { token: '11111111111111111111111111111111', side: 'buy', size_usd: 100 } })

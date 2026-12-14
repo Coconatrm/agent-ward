@@ -160,7 +160,7 @@ console.log('dry run and untrusted token text')
   const guard = createGuard({ ...providers(), simulateImpl: async () => ({ ok: true, would_succeed: false, err: { failed: true }, units_consumed: 1 }), now })
   const result = await guard.checkTrade({ ...trade, wallet: WALLET })
   check('failed dry run is no_go severity and verdict', result.verdict === 'no_go' && result.reasons.some((item) => item.code === 'dry_run_failed' && item.severity === 'no_go'))
-  check('failed dry run answer names the dry run', result.answer === 'No go: the dry run reported that this swap would fail.', result.answer)
+  check('failed dry run answer names the dry run', result.answer === 'No go: the dry run of this swap failed because Solana returned an error for the simulated swap.', result.answer)
 }
 {
   const guard = createGuard({ ...providers(), simulateImpl: async () => ({ ok: false, error: 'rpc_error' }), now })

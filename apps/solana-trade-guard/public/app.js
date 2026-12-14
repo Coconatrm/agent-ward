@@ -25,6 +25,29 @@ function element(tag, className, text) {
   return node
 }
 
+// CoinGecko attribution sits right under the numbers it covers, linked as the attribution guide asks. Links come from
+// the answer's attribution object, but only to the two sites named there; anything else falls back to plain text.
+const ATTRIBUTION_HOSTS = /^https:\/\/www\.(?:coingecko|geckoterminal)\.com(?:\/[\w\-/]*)?$/
+function attributionLine(data) {
+  const line = element('p', 'attribution')
+  const items = [data?.attribution?.coingecko, data?.attribution?.geckoterminal]
+    .filter((item) => typeof item?.text === 'string')
+  if (!items.length) items.push({ text: 'Price data by CoinGecko', href: 'https://www.coingecko.com' }, { text: 'On-chain data by GeckoTerminal', href: 'https://www.geckoterminal.com' })
+  for (const item of items) {
+    if (typeof item.href === 'string' && ATTRIBUTION_HOSTS.test(item.href)) {
+      const link = element('a', '', item.text)
+      link.href = item.href
+      link.target = '_blank'
+      link.rel = 'noopener'
+      line.append(link, document.createTextNode('. '))
+    } else {
+      line.append(document.createTextNode(item.text + '. '))
+    }
+  }
+  line.append(document.createTextNode('Quotes by Jupiter.'))
+  return line
+}
+
 function showMessage(message) {
   result.replaceChildren(element('p', 'error-message', message))
 }
@@ -66,6 +89,7 @@ function renderResult(data) {
   children.push(...renderList('Sources', sources.length ? sources : ['No sources were returned.']))
   const time = window.AgentWardSaved ? window.AgentWardSaved.utcTime(data.data_time) : null
   children.push(element('p', 'data-time', `Data time: ${time || 'unavailable'}`))
+  children.push(attributionLine(data))
   result.replaceChildren(...children)
 }
 
@@ -166,6 +190,7 @@ function renderDemo(data) {
     headline.textContent = typeof data.answer === 'string' ? data.answer : 'No answer was returned.'
   }
   children.push(element('p', 'demo-sources', sourcesLine(data)))
+  children.push(attributionLine(data))
   demoResult.replaceChildren(...children)
 }
 

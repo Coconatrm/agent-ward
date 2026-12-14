@@ -3,8 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Agent Ward checks Solana swaps against market prices before an AI agent trades.">
+  <meta name="description" content="Agent Ward checks an AI agent's Solana swap against the CoinGecko market price, the pool and the mint before it trades, and answers go, no go, blocked or unknown.">
   <title>Agent Ward</title>
+  <link rel="canonical" href="https://agentward.trade/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Agent Ward">
+  <meta property="og:title" content="Agent Ward: a pre-trade check for AI agents on Solana">
+  <meta property="og:description" content="Let an agent buy $1,000,000 of NVDAx and watch the guard answer Blocked, with the dollars it saved. One MCP tool, check_trade.">
+  <meta property="og:url" content="https://agentward.trade/">
+  <meta property="og:image" content="https://agentward.trade/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Agent Ward: a pre-trade check for AI agents on Solana">
+  <meta name="twitter:description" content="One MCP tool compares the Jupiter quote with the CoinGecko market price, the pool and the mint before an agent swaps.">
+  <meta name="twitter:image" content="https://agentward.trade/og.jpg">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -17,7 +29,7 @@
     <div class="hero-inner">
       <div class="eyebrow">Solana trade guard</div>
       <h1>Agent Ward</h1>
-      <p class="lede">It blocks an AI agent's swap on Solana when the Jupiter quote and the CoinGecko market price disagree, and it never signs or sends a transaction.</p>
+      <p class="lede">Before an AI agent swaps on Solana, it asks Agent Ward. The guard compares the Jupiter quote with the CoinGecko market price, the pool and the mint, and answers go, no go, blocked or unknown. The agent sends the swap only on go; the guard itself never signs or sends anything.</p>
     </div>
   </header>
 
@@ -51,6 +63,8 @@
             <button type="button" class="example-button" data-mint="XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB">TSLAx</button>
             <button type="button" class="example-button" data-mint="XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W">SPYx</button>
             <button type="button" class="example-button" data-mint="Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh" data-side="buy" data-size="1000000" title="NVDAx, a $1,000,000 buy: too large for its pool">NVDAx $1M (blocked)</button>
+            <button type="button" class="example-button" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" data-side="buy" data-size="100000" title="JUP, a $100,000 buy: more than 2% of its deepest dollar pool">JUP $100k (blocked)</button>
+            <button type="button" class="example-button" data-mint="11111111111111111111111111111111" title="The System Program address: not a token, so CoinGecko has no price for it">Not a token (unknown)</button>
           </div>
 
           <div class="field-row">
@@ -82,9 +96,9 @@
       </div>
       <div class="verdict-list">
         <p class="verdict-row verdict-go"><span class="verdict-stamp">go</span><span>The quote is within the limits: trade.</span></p>
-        <p class="verdict-row verdict-no-go"><span class="verdict-stamp">no_go</span><span>The cost is above the 1% soft limit: do not trade now.</span></p>
-        <p class="verdict-row verdict-block"><span class="verdict-stamp">block</span><span>The quote and market disagree past the 3% hard limit, the trade exceeds 2% of pool liquidity, the pool has less than $10,000 or no recent activity, the data is over 300 seconds old, Jupiter has no route, or the mint is unsafe.</span></p>
-        <p class="verdict-row verdict-unknown"><span class="verdict-stamp">unknown</span><span>Data is missing, stale or failed: do not trade.</span></p>
+        <p class="verdict-row verdict-no-go"><span class="verdict-stamp">no_go</span><span>The cost is above the 1% soft limit, or a dry run with your wallet fails: do not trade now.</span></p>
+        <p class="verdict-row verdict-block"><span class="verdict-stamp">block</span><span>The quote and market disagree past the 3% hard limit, the trade exceeds 2% of pool liquidity, the pool has less than $10,000 or no trade in 24 hours, Jupiter has no route, or the mint is paused or flagged as a honeypot.</span></p>
+        <p class="verdict-row verdict-unknown"><span class="verdict-stamp">unknown</span><span>Data is missing or a provider failed: do not trade.</span></p>
       </div>
     </section>
 
@@ -113,7 +127,7 @@
 
   <footer>
     <div><a href="https://premiumdesk.xyz/">Premium Desk</a><a href="https://github.com/Coconatrm/agent-ward" target="_blank" rel="noopener">Source code on GitHub</a></div>
-    <p>Price data by CoinGecko. On-chain data by GeckoTerminal. Quotes by Jupiter.</p>
+    <p class="attribution"><a href="https://www.coingecko.com" target="_blank" rel="noopener">Price data by CoinGecko</a>. <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">On-chain data by GeckoTerminal</a>. Quotes by Jupiter.</p>
     <p>Not investment advice. The guard reads prices and quotes; it never signs or sends a transaction.</p>
   </footer>
   <script src="/saved.js" defer></script>

@@ -2,7 +2,7 @@
 //
 // Run: node apps/solana-trade-guard/tests/guard.test.mjs
 
-import { createGuard, THRESHOLDS, USDC } from '../lib/guard.mjs'
+import { ATTRIBUTION, createGuard, dryRunCause, THRESHOLDS, USDC } from '../lib/guard.mjs'
 
 let passed = 0, failed = 0
 const failures = []
@@ -319,9 +319,11 @@ console.log('on-chain truth and sources')
 
 console.log('answer format')
 for (const { label, result } of cases) {
-  const expected = result.verdict === 'block' ? 'Blocked:' : result.verdict === 'no_go' ? 'No go:' : result.verdict === 'go' ? 'Go:' : 'Unknown:'
+  const expected = result.verdict === 'block' ? 'Blocked:' : result.verdict === 'no_go' ? 'No go:' : result.verdict === 'go' ? (result.reasons.some((item) => item.severity === 'warn') ? 'Go, with ' : 'Go:') : 'Unknown:'
   check(label + ': answer starts with verdict word', result.answer.startsWith(expected), result.answer)
-  check(label + ': answer starts its sentence lower case', /^[^:]+: [a-z0-9]/.test(result.answer), result.answer)
+  // lower case after the colon, except a provider name, which keeps its capital (CoinGecko, Jupiter)
+  check(label + ': answer starts its sentence lower case', /^[^:]+: (?:[a-z0-9]|CoinGecko |Jupiter |Solana )/.test(result.answer), result.answer)
+  check(label + ': answer never lowers a provider name', !/\b(?:coinGecko|jupiter returned|solana returned)/.test(result.answer), result.answer)
   check(label + ': answer dollar amounts are whole dollars', !/\$[\d,]+\.\d/.test(result.answer), result.answer)
   check(label + ': answer is one line with one terminal period', !result.answer.includes('\n') && /[^.]\.$/.test(result.answer), result.answer)
 }
@@ -351,7 +353,8 @@ console.log('optional dry run')
   const failed = setup({ simulationSuccess: false })
   const failedResult = await failed.guard.checkTrade({ token: TOKEN, side: 'buy', size_usd: 100, wallet: WALLET })
   check('failed simulation is no_go', failedResult.verdict === 'no_go' && failedResult.reasons.some((item) => item.code === 'dry_run_failed' && item.severity === 'no_go'))
-  check('failed simulation answer names the dry run', failedResult.answer === 'No go: the dry run reported that this swap would fail.')
+  check('failed simulation answer names the dry run and its cause', failedResult.answer === 'No go: the dry run of this swap failed because Solana returned an instruction error (Custom).', failedResult.answer)
+  check('failed simulation carries its cause on dry_run', failedResult.dry_run.cause === 'Solana returned an instruction error (Custom).'.slice(0, -1))
   const buildThrows = setup({ buildThrow: 'build exploded' })
   const buildResult = await buildThrows.guard.checkTrade({ token: TOKEN, side: 'buy', size_usd: 100, wallet: WALLET })
   check('build exception is unknown', buildResult.verdict === 'unknown' && buildResult.reasons.some((item) => item.code === 'jupiter_error' && item.severity === 'unknown'))
@@ -423,6 +426,20 @@ console.log('property: bad conditions never go')
   }
   check('200 random bad combinations never produce go', allBlocked)
 }
+
+console.log('audit 14.12: dry run causes, warnings on go, attribution')
+check('InvalidAccountForFee reads as a fee problem', /network fee/.test(dryRunCause('InvalidAccountForFee')))
+check('InsufficientFundsForFee reads as not enough SOL', /enough SOL/.test(dryRunCause('InsufficientFundsForFee')))
+check('Custom 1 reads as not enough of the paying token', /USDC for a buy/.test(dryRunCause({ InstructionError: [3, { Custom: 1 }] })))
+check('another string error is named, sanitized', dryRunCause('Weird<b>Err') === 'Solana returned WeirdbErr')
+check('no error gives no cause', dryRunCause(null) === null)
+{
+  const fixture = setup({ tx: null })
+  const result = await fixture.guard.checkTrade({ token: TOKEN, side: 'buy', size_usd: 100 })
+  check('a go with a warning says so and names it', result.verdict === 'go' && result.answer.startsWith('Go, with 1 warning:') && result.answer.endsWith('Warning: no 24 h activity count for the pool.'), result.answer)
+}
+check('price attribution links coingecko.com', ATTRIBUTION.coingecko.text === 'Price data by CoinGecko' && ATTRIBUTION.coingecko.href === 'https://www.coingecko.com')
+check('on-chain attribution links GeckoTerminal', ATTRIBUTION.geckoterminal.href === 'https://www.geckoterminal.com')
 
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) { for (const line of failures) console.log(line); process.exit(1) }

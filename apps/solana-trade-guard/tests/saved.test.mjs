@@ -32,7 +32,7 @@ const S = sandbox.AgentWardSaved
 check('utcTime: one format', S.utcTime('2026-12-14T14:16:25.030Z') === '2026-12-14 14:16:25 UTC')
 check('utcTime: junk gives null', S.utcTime('yesterday') === null && S.utcTime(undefined) === null)
 const thresholds = { noGoGapPct: 1, blockGapPct: 3, minPoolUsd: 10000, maxSizeShareOfPool: 0.02, maxDataAgeS: 300 }
-const go = { size_usd: 1000, quote: { gap_pct: 0.344 }, pool: { dex: 'orca', liquidity_usd: 180904.53, tx_h24: 6416 }, security: { mint_authority: 'no', freeze_authority: 'no', permanent_delegate: null, paused: false }, data_age_s: 0, thresholds }
+const go = { size_usd: 1000, quote: { gap_pct: 0.344 }, pool: { dex: 'orca', liquidity_usd: 180904.53, tx_h24: 6416 }, security: { mint_authority: 'no', freeze_authority: 'no', permanent_delegate: null, paused: false }, mode: 'live', data_time: '2026-12-14T14:00:00.000Z', data_age_s: 0, thresholds }
 const lines = S.checksList(go)
 check('checksList: five measured lines for a full Go', lines.length === 5, JSON.stringify(lines))
 check('checksList: every line within its limit is ok', lines.every((l) => l.ok))
@@ -40,7 +40,11 @@ check('checksList: price names the gap and both limits', /0\.344% worse/.test(li
 check('checksList: pool names depth and trades', /\$180,905/.test(lines[1].text) && /6,416 trades/.test(lines[1].text), lines[1].text)
 check('checksList: size share of pool', /0\.55% of that pool/.test(lines[2].text), lines[2].text)
 check('checksList: mint facts', /mint authority none, freeze authority none/.test(lines[3].text))
-check('checksList: freshness', /0 s old/.test(lines[4].text) && /300 s/.test(lines[4].text))
+check('checksList: a live check says its data was fetched live, with no age claim', /fetched live/.test(lines[4].text) && !/ s old/.test(lines[4].text))
+{
+  const replayLines = S.checksList({ ...go, mode: 'replay', data_age_s: 12 })
+  check('checksList: a replay measures the recorded age against the limit', /12 s old/.test(replayLines[4].text) && /300 s/.test(replayLines[4].text))
+}
 const bad = S.checksList({ ...go, size_usd: 1000000, quote: { gap_pct: 27.7 }, security: { ...go.security, permanent_delegate: 'X' } })
 check('checksList: past a limit is marked not ok', !bad[0].ok && !bad[2].ok && bad[1].ok, JSON.stringify(bad.map((l) => l.ok)))
 check('checksList: a permanent delegate is disclosed, not a block', bad[3].ok && bad[3].warn && /not a block/.test(bad[3].text), JSON.stringify(bad[3]))
