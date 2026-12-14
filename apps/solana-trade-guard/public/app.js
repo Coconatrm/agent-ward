@@ -4,26 +4,6 @@ const sideInput = document.querySelector('#side')
 const sizeInput = document.querySelector('#size-usd')
 const submitButton = document.querySelector('#check-button')
 const result = document.querySelector('#result')
-const themeButton = document.querySelector('#theme-toggle')
-const themeOrder = ['system', 'light', 'dark']
-
-function currentTheme() {
-  try { const value = localStorage.getItem('theme'); return themeOrder.includes(value) ? value : 'system' } catch { return 'system' }
-}
-
-function applyThemeChoice(value) {
-  if (value === 'system') document.documentElement.removeAttribute('data-theme')
-  else document.documentElement.dataset.theme = value
-  themeButton.textContent = 'Theme: ' + value
-  try { localStorage.setItem('theme', value) } catch {}
-}
-
-themeButton.textContent = 'Theme: ' + currentTheme()
-themeButton.addEventListener('click', () => {
-  const next = themeOrder[(themeOrder.indexOf(currentTheme()) + 1) % themeOrder.length]
-  applyThemeChoice(next)
-})
-
 function element(tag, className, text) {
   const node = document.createElement(tag)
   if (className) node.className = className
@@ -77,6 +57,9 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 for (const button of document.querySelectorAll('[data-mint]')) {
   button.addEventListener('click', () => {
     mintInput.value = button.dataset.mint
+    // an example may also carry a side and a size (the blocked one does); the others reset to a $1,000 buy
+    sideInput.value = button.dataset.side || 'buy'
+    sizeInput.value = button.dataset.size || '1000'
     mintInput.focus()
   })
 }
