@@ -9,7 +9,7 @@ try {
   const env = process.env
   const mode = guardModeFromEnv(env)
   const { guard } = createRuntime({ env, mode, here: HERE })
-  const handle = createMcpHandler({ guard })
+  const handle = createMcpHandler({ guard: { checkTrade: (input) => guard.checkTrade(input, { via: 'mcp' }) } })
   const handleLine = createStdioLineHandler({ handle, write: (text) => process.stdout.write(text) })
   const lines = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
   process.stderr.write(stdioStartupLine(mode) + '\n')

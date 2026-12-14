@@ -241,7 +241,8 @@ document.getElementById('http-run').addEventListener('click', async () => {
 // One request to the guard. Resolves to { data } on an answer or { message } with a plain failure sentence.
 async function requestCheck(params) {
   try {
-    const response = await fetch('/api/check?' + params.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(90_000) })
+    const response = await fetch('/api/check?' + params.toString(), { headers: { accept: 'application/json', 'x-agent-ward-client': 'page' }, signal: AbortSignal.timeout(90_000) })
+    setTimeout(loadStats, 1500)
     let data = null
     try { data = await response.json() } catch {}
 
@@ -331,3 +332,28 @@ for (const button of demoButtons) {
     demoResult.setAttribute('aria-busy', 'false')
   })
 }
+
+// The live counter under the intro (/api/stats): checks agents ran over MCP or the API, how many were blocked and the
+// dollars those blocked trades would have lost at market. The page's own demo is counted apart, so clicking the $1M
+// button never inflates what agents were spared. Nothing is shown when the counter is unavailable.
+const statsLine = document.querySelector('#ward-stats')
+const STAT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const count = (n) => n.toLocaleString('en-US')
+async function loadStats () {
+  if (!statsLine) return
+  let data = null
+  try { data = await (await fetch('/api/stats', { headers: { accept: 'application/json' } })).json() } catch {}
+  if (!data?.available || !data.since) { statsLine.hidden = true; return }
+  const since = STAT_DATE.format(new Date(data.since))
+  const a = data.agents, page = data.page
+  const pageText = page.checks ? ` This page's demo has run ${count(page.checks)} more, counted apart.` : ''
+  statsLine.replaceChildren()
+  if (a.checks === 0) {
+    statsLine.append(`Live counter since ${since}: no agent has called the guard over MCP or the API yet.${pageText}`)
+  } else {
+    const b = document.createElement('strong'); b.textContent = '$' + count(a.saved_usd)
+    statsLine.append(`Live counter since ${since}: agents ran ${count(a.checks)} check${a.checks === 1 ? '' : 's'} over MCP or the API and ${count(a.blocked)} ${a.blocked === 1 ? 'was' : 'were'} blocked, sparing `, b, ` they would have lost at market.${pageText}`)
+  }
+  statsLine.hidden = false
+}
+loadStats()

@@ -1,7 +1,23 @@
-import { appendFile, mkdir, readFile, stat } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const isoNow = (now) => new Date(now()).toISOString()
+
+// Who asked: an agent over MCP, a client over the HTTP API, or this site's own page (its demo and examples).
+export const VIAS = Object.freeze(['mcp', 'http', 'page'])
+
+const positive = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0
+
+// Dollars a blocked trade would have lost against the CoinGecko market price at the Jupiter price: the same formula
+// as the page's savedUsd (public/saved.js), from the ledger row. Anything missing, or a verdict other than block, is 0.
+export function savedFromRow(row) {
+  if (row?.verdict !== 'block') return 0
+  const side = row?.input?.side, size = row?.input?.size_usd, market = row?.market_price_usd, exec = row?.exec_price_usd
+  if ((side !== 'buy' && side !== 'sell') || !positive(size) || !positive(market) || !positive(exec)) return 0
+  const loss = side === 'buy' ? size * (exec - market) / exec : size * (market - exec) / market
+  const saved = Math.floor(loss + 1e-9)
+  return Number.isFinite(saved) && saved >= 1 ? saved : 0
+}
 
 function ledgerEntry(entry, at) {
   return {
@@ -16,6 +32,8 @@ function ledgerEntry(entry, at) {
     reason_codes: Array.isArray(entry?.reason_codes) ? entry.reason_codes : [],
     gap_pct: entry?.gap_pct ?? null,
     market_price_usd: entry?.market_price_usd ?? null,
+    exec_price_usd: entry?.exec_price_usd ?? null,
+    via: VIAS.includes(entry?.via) ? entry.via : null,
     data_time: entry?.data_time ?? null,
     data_age_s: entry?.data_age_s ?? null,
     sources: Array.isArray(entry?.sources)
@@ -33,6 +51,7 @@ export function createLedger({ dir, now = Date.now, env = process.env } = {}) {
   const configuredMaxMb = Number(env?.GUARD_LEDGER_MAX_MB)
   const maxBytes = (Number.isFinite(configuredMaxMb) && configuredMaxMb > 0 ? configuredMaxMb : 50) * 1024 * 1024
   let appendQueue = Promise.resolve()
+  let summaryCache = null
 
   const fileFor = (at) => join(dir, `ledger-${at.slice(0, 10)}.jsonl`)
 
@@ -57,6 +76,33 @@ export function createLedger({ dir, now = Date.now, env = process.env } = {}) {
       const operation = appendQueue.then(() => appendEntry(entry))
       appendQueue = operation.catch(() => {})
       return operation
+    },
+
+    // Totals over every ledger file, split by who asked. Rows written before the channel was recorded count as
+    // unattributed and carry no saved dollars (they lack the Jupiter price); `since` is the first attributed row.
+    async summary() {
+      const at = now()
+      if (summaryCache && at - summaryCache.at < 60_000) return summaryCache.value
+      const empty = () => ({ checks: 0, blocked: 0, saved_usd: 0 })
+      const out = { agents: empty(), page: empty(), unattributed: empty(), since: null, updated_at: new Date(at).toISOString() }
+      let files = []
+      try { files = (await readdir(dir)).filter((name) => /^ledger-\d{4}-\d\d-\d\d\.jsonl$/.test(name)).sort() } catch (error) { if (error?.code !== 'ENOENT') throw error }
+      for (const name of files) {
+        let text
+        try { text = await readFile(join(dir, name), 'utf8') } catch { continue }
+        for (const line of text.split('\n')) {
+          if (!line) continue
+          let row
+          try { row = JSON.parse(line) } catch { continue }
+          const bucket = row.via === 'page' ? out.page : (row.via === 'mcp' || row.via === 'http') ? out.agents : out.unattributed
+          bucket.checks++
+          if (row.verdict === 'block') bucket.blocked++
+          bucket.saved_usd += savedFromRow(row)
+          if (row.via && typeof row.at === 'string' && (!out.since || row.at < out.since)) out.since = row.at
+        }
+      }
+      summaryCache = { at, value: out }
+      return out
     },
 
     async tail(n) {

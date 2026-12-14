@@ -190,7 +190,7 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
   const configuredTimeout = Number(env?.GUARD_CHECK_TIMEOUT_MS)
   const checkTimeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : (!replay && planFromEnv(env).name === 'public' ? 45_000 : 20_000)
 
-  async function runCheckTrade({ token = null, side = null, size_usd: sizeUsd = null, wallet = null } = {}, expired = () => false, capture = () => {}, signal) {
+  async function runCheckTrade({ token = null, side = null, size_usd: sizeUsd = null, wallet = null } = {}, expired = () => false, capture = () => {}, signal, via = null) {
     const checkedAtMs = now()
     const checkedAt = new Date(checkedAtMs).toISOString()
     const output = {
@@ -237,6 +237,8 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
             reason_codes: output.reasons.map((item) => item.code),
             gap_pct: output.quote.gap_pct,
             market_price_usd: output.market.price_usd,
+            exec_price_usd: output.quote.exec_price_usd ?? null,
+            via,
             data_time: output.data_time,
             data_age_s: output.data_age_s,
             sources: output.sources
@@ -526,12 +528,13 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
     return finish()
   }
 
-  function checkTrade(input = {}) {
+  // meta.via says who asked (mcp, http or page); it goes only into the ledger, never into the answer.
+  function checkTrade(input = {}, { via = null } = {}) {
     let expired = false
     let timer
     let partial = null
     const controller = new AbortController()
-    const execution = runCheckTrade(input, () => expired, (output) => { partial = output }, controller.signal)
+    const execution = runCheckTrade(input, () => expired, (output) => { partial = output }, controller.signal, via)
     const timeout = new Promise((resolve) => {
       timer = setTimeout(() => {
         expired = true
@@ -555,7 +558,7 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
         output.answer = answerFor({ verdict, main: mainReason(reasons, verdict), side, sizeUsd, gapPct: partial?.quote?.gap_pct ?? null, thresholds: limits, liquidity: partial?.pool?.liquidity_usd ?? null })
         resolve(output)
         if (ledger?.append) {
-          Promise.resolve().then(() => ledger.append({ at: checkedAt, input: { token, side, size_usd: sizeUsd, wallet_given: input?.wallet != null }, verdict, reason_codes: reasons.map((item) => item.code), gap_pct: partial?.quote?.gap_pct ?? null, market_price_usd: partial?.market?.price_usd ?? null, data_time: partial?.data_time ?? null, data_age_s: partial?.data_age_s ?? null, sources: sources.map((item) => ({ ...item })) }))
+          Promise.resolve().then(() => ledger.append({ at: checkedAt, input: { token, side, size_usd: sizeUsd, wallet_given: input?.wallet != null }, verdict, reason_codes: reasons.map((item) => item.code), gap_pct: partial?.quote?.gap_pct ?? null, market_price_usd: partial?.market?.price_usd ?? null, exec_price_usd: partial?.quote?.exec_price_usd ?? null, via, data_time: partial?.data_time ?? null, data_age_s: partial?.data_age_s ?? null, sources: sources.map((item) => ({ ...item })) }))
             .then((ledgerResult) => { if (ledgerResult?.ledger_error) console.error('trade guard ledger write failed: ledger_write_failed') })
             .catch(() => { console.error('trade guard ledger write failed: ledger_write_failed') })
         }

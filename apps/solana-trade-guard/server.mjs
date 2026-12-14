@@ -90,15 +90,15 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
   const runtime = createRuntime({ env, mode, here: HERE, fixturesDir, fetchImpl, now })
   const { cg, recordedAt } = runtime
   const guard = providedGuard || runtime.guard
-  const handleMcp = createMcpHandler({ guard })
+  const handleMcp = createMcpHandler({ guard: { checkTrade: (input) => guard.checkTrade(input, { via: 'mcp' }) } })
   const rateValue = Number(env.GUARD_RATE_PER_MIN)
   const maxValue = Number(env.GUARD_MAX_CONCURRENT)
   const limiter = createRateLimiter({ perMinute: Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 30, now })
   const gate = createGate({ max: Number.isInteger(maxValue) && maxValue > 0 ? maxValue : 4 })
-  const checkTrade = (input) => {
+  const checkTrade = (input, via) => {
     let task
     try {
-      task = guard.checkTrade(input)
+      task = guard.checkTrade(input, { via })
     } catch {
       console.error('trade guard check failed')
       return Promise.resolve({
@@ -134,9 +134,17 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
         send(res, 429, unknown('rate_limited', `Unknown: too many checks from this client; retry in ${taken.retry_after_s} seconds.`), { 'retry-after': String(taken.retry_after_s) })
         return true
       }
+      // The site's own page marks its requests, so its demo clicks are counted apart from agents (/api/stats).
+      const via = req.headers['x-agent-ward-client'] === 'page' ? 'page' : 'http'
       const gatedCheck = async (input) => {
-        const result = await gate.run(() => checkTrade(input))
+        const result = await gate.run(() => checkTrade(input, via))
         return result?.busy === true ? null : result
+      }
+      if (req.method === 'GET' && url.pathname === '/api/stats') {
+        if (!runtime.ledger?.summary) return send(res, 200, { available: false })
+        try { return send(res, 200, { available: true, ...(await runtime.ledger.summary()) }) } catch {
+          return send(res, 200, { available: false })
+        }
       }
       if (req.method === 'GET' && url.pathname === '/api/health') {
         return send(res, 200, { ok: true, mode, plan: cg.plan, ...(mode === 'replay' ? { recorded_at: recordedAt } : {}) })
@@ -202,7 +210,7 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', ...HARDENING, 'referrer-policy': 'no-referrer' })
         return res.end(req.method === 'HEAD' ? undefined : MCP_HTML)
       }
-      if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/mcp') {
+      if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/api/stats' || url.pathname === '/mcp') {
         return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
       }
       if (wantsHtml(req, url.pathname)) {
