@@ -25,24 +25,31 @@ function element(tag, className, text) {
   return node
 }
 
-// CoinGecko attribution sits right under the numbers it covers, linked as the attribution guide asks. Links come from
-// the answer's attribution object, but only to the two sites named there; anything else falls back to plain text.
+// CoinGecko attribution sits right under the numbers it covers, in the guide's words: the sentence comes from the
+// answer's attribution object and only its link_text ("CoinGecko", "GeckoTerminal") is the link. Links go only to
+// those two sites; anything else falls back to plain text.
 const ATTRIBUTION_HOSTS = /^https:\/\/www\.(?:coingecko|geckoterminal)\.com(?:\/[\w\-/]*)?$/
+const FALLBACK_ATTRIBUTION = [
+  { text: 'Price data by CoinGecko', link_text: 'CoinGecko', href: 'https://www.coingecko.com' },
+  { text: 'On-chain data provided by GeckoTerminal', link_text: 'GeckoTerminal', href: 'https://www.geckoterminal.com' }
+]
 function attributionLine(data) {
   const line = element('p', 'attribution')
-  const items = [data?.attribution?.coingecko, data?.attribution?.geckoterminal]
-    .filter((item) => typeof item?.text === 'string')
-  if (!items.length) items.push({ text: 'Price data by CoinGecko', href: 'https://www.coingecko.com' }, { text: 'On-chain data by GeckoTerminal', href: 'https://www.geckoterminal.com' })
+  let items = [data?.attribution?.coingecko, data?.attribution?.geckoterminal].filter((item) => typeof item?.text === 'string')
+  if (!items.length) items = FALLBACK_ATTRIBUTION
   for (const item of items) {
-    if (typeof item.href === 'string' && ATTRIBUTION_HOSTS.test(item.href)) {
-      const link = element('a', '', item.text)
-      link.href = item.href
-      link.target = '_blank'
-      link.rel = 'noopener'
-      line.append(link, document.createTextNode('. '))
-    } else {
+    const linkable = typeof item.href === 'string' && ATTRIBUTION_HOSTS.test(item.href)
+    const linkText = typeof item.link_text === 'string' && item.text.includes(item.link_text) ? item.link_text : item.text
+    const at = linkable ? item.text.indexOf(linkText) : -1
+    if (at < 0) {
       line.append(document.createTextNode(item.text + '. '))
+      continue
     }
+    const link = element('a', '', linkText)
+    link.href = item.href
+    link.target = '_blank'
+    link.rel = 'noopener'
+    line.append(document.createTextNode(item.text.slice(0, at)), link, document.createTextNode(item.text.slice(at + linkText.length) + '. '))
   }
   line.append(document.createTextNode('Quotes by Jupiter.'))
   return line

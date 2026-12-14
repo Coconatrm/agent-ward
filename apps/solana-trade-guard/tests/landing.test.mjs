@@ -70,7 +70,7 @@ try {
   // two outbound links, both plain navigation: the sibling desk and this guard's own public source code
   // plus the CoinGecko and GeckoTerminal attribution links (attribution guide) and the page's own canonical URL
   const allowedExternal = new Set(['https://premiumdesk.xyz/', 'https://github.com/Coconatrm/agent-ward', 'https://www.coingecko.com', 'https://www.geckoterminal.com', 'https://agentward.trade/'])
-  check('the footer links the CoinGecko and GeckoTerminal attribution', html.includes('<a href="https://www.coingecko.com" target="_blank" rel="noopener">Price data by CoinGecko</a>') && html.includes('>On-chain data by GeckoTerminal</a>'))
+  check('the footer links the CoinGecko and GeckoTerminal attribution', html.includes('Price data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>') && html.includes('On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>'))
   check('the page has a canonical URL, a favicon and Open Graph tags', html.includes('<link rel="canonical" href="https://agentward.trade/">') && html.includes('rel="icon"') && html.includes('property="og:image" content="https://agentward.trade/og.jpg"') && html.includes('name="twitter:card"'))
   for (const [route, type] of [['/favicon.svg', 'image/svg+xml'], ['/og.jpg', 'image/jpeg']]) {
     const response = await fetch(base + route)

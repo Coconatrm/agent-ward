@@ -438,8 +438,13 @@ check('no error gives no cause', dryRunCause(null) === null)
   const result = await fixture.guard.checkTrade({ token: TOKEN, side: 'buy', size_usd: 100 })
   check('a go with a warning says so and names it', result.verdict === 'go' && result.answer.startsWith('Go, with 1 warning:') && result.answer.endsWith('Warning: no 24 h activity count for the pool.'), result.answer)
 }
-check('price attribution links coingecko.com', ATTRIBUTION.coingecko.text === 'Price data by CoinGecko' && ATTRIBUTION.coingecko.href === 'https://www.coingecko.com')
-check('on-chain attribution links GeckoTerminal', ATTRIBUTION.geckoterminal.href === 'https://www.geckoterminal.com')
+check('price attribution links coingecko.com', ATTRIBUTION.coingecko.text === 'Price data by CoinGecko' && ATTRIBUTION.coingecko.link_text === 'CoinGecko' && ATTRIBUTION.coingecko.href === 'https://www.coingecko.com')
+check('on-chain attribution links GeckoTerminal', ATTRIBUTION.geckoterminal.text.includes(ATTRIBUTION.geckoterminal.link_text) && ATTRIBUTION.geckoterminal.href === 'https://www.geckoterminal.com')
+{
+  const fixture = setup()
+  const result = await fixture.guard.checkTrade({ token: TOKEN, side: 'buy', size_usd: 100 })
+  check('every answer carries the shared attribution', result.attribution === ATTRIBUTION)
+}
 
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) { for (const line of failures) console.log(line); process.exit(1) }

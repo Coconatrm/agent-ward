@@ -55,7 +55,7 @@ guard answers; the agent sends the swap only on `go`.
 | `/onchain/networks/solana/tokens/{mint}/pools` | the deepest pool against a dollar stable, its liquidity and 24 h activity |
 
 Every answer carries its sources (endpoint and fetch time) and an `attribution` object; the page shows "Price data by
-CoinGecko" and "On-chain data by GeckoTerminal", linked, under each result.
+CoinGecko" and "On-chain data provided by GeckoTerminal", with CoinGecko and GeckoTerminal linked, under each result.
 
 ## How Solana is used
 

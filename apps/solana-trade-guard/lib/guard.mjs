@@ -1,4 +1,4 @@
-import { planFromEnv, tokenData, tokenInfo, tokenPools } from '../../solana-premium-desk/lib/coingecko.mjs'
+import { ATTRIBUTION, planFromEnv, tokenData, tokenInfo, tokenPools } from '../../solana-premium-desk/lib/coingecko.mjs'
 import { poolRows } from '../../solana-premium-desk/lib/pools.mjs'
 import { executionPriceUsd, maskSecrets, simulate, toRawAmount } from '../../solana-common/lib/jupiter.mjs'
 
@@ -10,12 +10,9 @@ export const THRESHOLDS = Object.freeze({
   maxDataAgeS: 300
 })
 
-// Attribution travels with every answer so a client can show it next to the numbers. "Price data by CoinGecko" links to
-// coingecko.com and the on-chain line to GeckoTerminal, as the CoinGecko attribution guide pairs them.
-export const ATTRIBUTION = Object.freeze({
-  coingecko: Object.freeze({ text: 'Price data by CoinGecko', href: 'https://www.coingecko.com' }),
-  geckoterminal: Object.freeze({ text: 'On-chain data by GeckoTerminal', href: 'https://www.geckoterminal.com' })
-})
+// Every answer carries the shared CoinGecko attribution (apps/solana-premium-desk/lib/coingecko.mjs), worded and
+// linked as the CoinGecko attribution guide asks, so a client can show it next to the numbers.
+export { ATTRIBUTION }
 
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 

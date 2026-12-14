@@ -134,7 +134,7 @@ with its inputs, verdict, reasons and data times; the wallet address is never st
 
 The market price is the reference every quote is measured against. Every answer carries an `attribution` object, and
 the landing page shows it, linked, right under each result: "Price data by CoinGecko" (https://www.coingecko.com) and
-"On-chain data by GeckoTerminal" (https://www.geckoterminal.com).
+"On-chain data provided by GeckoTerminal" (https://www.geckoterminal.com).
 
 ## How Solana is used
 
