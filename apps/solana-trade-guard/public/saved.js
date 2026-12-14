@@ -4,6 +4,7 @@
 // size_usd × market / exec at market, so it loses size_usd × (1 − market / exec). A sell of tokens worth size_usd at
 // market receives size_usd × exec / market, so it loses size_usd × (1 − exec / market). Any missing or non-positive
 // field, a verdict other than block, or no loss at all gives null: the page then shows the guard's own answer.
+// Also: utcTime (one format for data times) and checksList (what was measured, each against its limit).
 (function (root) {
   const positive = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0
 
@@ -32,5 +33,46 @@
     return `It would have sold ${symbol} worth ${dollars(data.size_usd)} at market for ${worth}.${gapText}`
   }
 
-  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, dollars })
+  // One UTC format for every data time on the page: 2026-12-14 14:16:08 UTC.
+  function utcTime (iso) {
+    return typeof iso === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(iso) ? iso.slice(0, 10) + ' ' + iso.slice(11, 19) + ' UTC' : null
+  }
+
+  const num = (value) => typeof value === 'number' && Number.isFinite(value)
+  const pct = (value) => (Math.round(value * 1000) / 1000) + '%'
+
+  // What the guard measured, each against its limit, from the fields /api/check returned. A check whose numbers are
+  // missing is left out rather than guessed; ok is false when the measured value is past its limit. warn marks a fact
+  // the guard discloses without blocking on it (a live mint or freeze authority, a permanent delegate).
+  function checksList (data) {
+    const out = []
+    const t = data?.thresholds || {}
+    const gap = data?.quote?.gap_pct
+    if (num(gap) && num(t.noGoGapPct) && num(t.blockGapPct)) {
+      out.push({ ok: gap <= t.noGoGapPct, text: `Price: the Jupiter price is ${pct(Math.abs(gap))} ${gap >= 0 ? 'worse' : 'better'} than the CoinGecko market price (no go above ${pct(t.noGoGapPct)}, blocked above ${pct(t.blockGapPct)}).` })
+    }
+    const liquidity = data?.pool?.liquidity_usd
+    if (num(liquidity) && num(t.minPoolUsd)) {
+      const trades = num(data.pool.tx_h24) ? `, ${data.pool.tx_h24.toLocaleString('en-US')} trades in 24 h` : ''
+      out.push({ ok: liquidity >= t.minPoolUsd && data.pool.tx_h24 !== 0, text: `Pool: the deepest dollar pool${data.pool.dex ? ' (' + data.pool.dex + ')' : ''} holds ${dollars(liquidity)}${trades} (blocked under ${dollars(t.minPoolUsd)}).` })
+      if (num(data.size_usd) && liquidity > 0 && num(t.maxSizeShareOfPool)) {
+        const share = data.size_usd / liquidity * 100
+        out.push({ ok: share <= t.maxSizeShareOfPool * 100, text: `Size: this trade is ${share < 0.01 ? 'under 0.01%' : pct(Math.round(share * 100) / 100)} of that pool (blocked above ${pct(t.maxSizeShareOfPool * 100)}).` })
+      }
+    }
+    const s = data?.security
+    if (s && (s.mint_authority === 'yes' || s.mint_authority === 'no') && (s.freeze_authority === 'yes' || s.freeze_authority === 'no')) {
+      const parts = [`mint authority ${s.mint_authority === 'yes' ? 'live' : 'none'}`, `freeze authority ${s.freeze_authority === 'yes' ? 'live' : 'none'}`]
+      if (s.permanent_delegate) parts.push('a permanent delegate')
+      if (s.paused === true) parts.push('paused')
+      const clean = s.mint_authority === 'no' && s.freeze_authority === 'no' && !s.permanent_delegate
+      out.push({ ok: s.paused !== true, warn: s.paused !== true && !clean, text: `Mint: ${parts.join(', ')} (read on Solana${clean || s.paused === true ? '' : '; disclosed, not a block'}).` })
+    }
+    if (num(data?.data_age_s) && num(t.maxDataAgeS)) {
+      out.push({ ok: data.data_age_s <= t.maxDataAgeS, text: `Freshness: the oldest data is ${data.data_age_s} s old (blocked above ${t.maxDataAgeS} s).` })
+    }
+    return out
+  }
+
+  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, dollars, utcTime, checksList })
 })(globalThis)

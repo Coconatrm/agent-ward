@@ -51,9 +51,21 @@ function renderResult(data) {
     ? data.sources.map((item) => `${typeof item?.name === 'string' ? item.name : 'source'}: ${item?.ok === true ? 'ok' : 'failed'}`)
     : []
   const children = [title]
-  children.push(...renderList('Reasons', reasons.length ? reasons : ['No blocking reasons were returned.']))
+  // What was measured, each against its limit: a Go is grounded in the same numbers a block is.
+  const checks = window.AgentWardSaved ? window.AgentWardSaved.checksList(data) : []
+  if (checks.length) {
+    const list = element('ul', 'checks')
+    for (const item of checks) {
+      const line = element('li', item.warn ? 'check-warn' : item.ok ? 'check-ok' : 'check-bad')
+      line.append(element('span', 'check-mark', item.warn ? '!' : item.ok ? '\u2713' : '\u2717'), document.createTextNode(' ' + item.text))
+      list.append(line)
+    }
+    children.push(element('h3', '', 'What was checked'), list)
+  }
+  if (reasons.length) children.push(...renderList('Reasons', reasons))
   children.push(...renderList('Sources', sources.length ? sources : ['No sources were returned.']))
-  children.push(element('p', 'data-time', `Data time: ${typeof data.data_time === 'string' ? data.data_time : 'unavailable'}`))
+  const time = window.AgentWardSaved ? window.AgentWardSaved.utcTime(data.data_time) : null
+  children.push(element('p', 'data-time', `Data time: ${time || 'unavailable'}`))
   result.replaceChildren(...children)
 }
 
@@ -137,9 +149,7 @@ function sourcesLine(data) {
     failedBy.set(name, failedBy.get(name) === true || item?.ok !== true)
   }
   const names = [...failedBy].map(([name, failed]) => failed ? name + ' (failed)' : name)
-  const time = typeof data.data_time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(data.data_time)
-    ? data.data_time.slice(0, 10) + ' ' + data.data_time.slice(11, 19) + ' UTC'
-    : 'unavailable'
+  const time = (window.AgentWardSaved && window.AgentWardSaved.utcTime(data.data_time)) || 'unavailable'
   return `Sources: ${names.length ? names.join(', ') : 'none returned'}. Data time: ${time}.`
 }
 

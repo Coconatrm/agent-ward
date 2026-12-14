@@ -1,7 +1,15 @@
 # Agent Ward
 
 A pre-trade check for AI agents on Solana. Before an agent swaps, Agent Ward compares the Jupiter quote with the
-CoinGecko market price and the pool depth, and answers `Go`, `No go` or `Blocked` with the reason.
+CoinGecko market price and the pool depth, and answers `Go`, `No go`, `Blocked` or `Unknown` with the reason and
+every number it measured against its limit.
+
+**Try it in one click.** On https://agentward.trade/ press *Let an agent buy $1,000,000 of NVDAx*. The guard checks
+the live Jupiter quote: a buy that size pays roughly a quarter more than the CoinGecko market price, so it answers
+`Blocked` and shows the dollars the agent would have lost at market (over $200,000 each time we ran it; the number is
+live, not stored). *or try $1,000* answers `Go` on the same token.
+
+![One-click demo: Blocked, and the dollars saved](docs/screenshots/ward-demo-blocked.jpg)
 
 - Live: https://agentward.trade/
 - MCP (streamable HTTP): https://agentward.trade/mcp, one tool: `check_trade(token, side, size_usd, wallet?)`
@@ -24,9 +32,9 @@ The full description, the decision rule, how the CoinGecko API and Solana are us
 
 ## Screenshots
 
-| Landing and decision rule | Live check: Go with its sources | Phone, dark |
+| Live check: what was measured, each against its limit | Landing and decision rule | Phone, dark |
 |--|--|--|
-| ![Landing](docs/screenshots/ward-light-desktop.jpg) | ![Try it](docs/screenshots/ward-try-it-go.jpg) | ![Phone](docs/screenshots/ward-dark-mobile.jpg) |
+| ![Try it](docs/screenshots/ward-try-it-checks.jpg) | ![Landing](docs/screenshots/ward-light-desktop.jpg) | ![Phone](docs/screenshots/ward-dark-mobile.jpg) |
 
 ## Layout
 

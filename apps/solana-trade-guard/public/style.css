@@ -142,3 +142,13 @@ main section.demo { padding: 44px 0 40px; }
 .demo-sources { margin: 12px 0 0; overflow-wrap: anywhere; color: var(--muted-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .demo-small { padding: 4px 0; border: 0; background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) { main section.demo { padding: 30px 0 28px; } .demo-button { padding: 18px 16px; box-shadow: 4px 4px 0 var(--text); } .demo-result { min-height: 330px; } }
+
+/* What was checked: one line per measurement, marked against its limit. */
+.checks { list-style: none; padding: 0; }
+.checks li { margin: 0 0 6px; }
+.check-mark { display: inline-block; width: 1.2em; font-weight: 700; }
+.check-ok .check-mark { color: var(--flag-ok-bg); }
+.check-bad .check-mark { color: var(--flag-red-bg); }
+.check-warn .check-mark { color: var(--accent); }
+/* The demo's reserved space reads as a waiting answer, not an empty box. */
+.demo-result:has(> .demo-hint:only-child) { display: flex; align-items: center; border: 2px dashed var(--muted-text); padding: 18px; margin-top: 18px; }

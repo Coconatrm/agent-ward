@@ -164,6 +164,12 @@ async function runCase(label, options, trade, verdict, code) {
 }
 
 console.log('blocking and unknown decisions')
+{
+  const fixture = setup({})
+  const usdc = await fixture.guard.checkTrade({ token: USDC, side: 'buy', size_usd: 100 })
+  check('USDC itself: unknown with a plain answer', usdc.verdict === 'unknown' && usdc.reasons.some((item) => item.code === 'quote_currency') && /nothing to swap/.test(usdc.answer), usdc.answer)
+  check('USDC itself: no provider is called', fixture.calls.cg === 0 && fixture.calls.quote === 0 && fixture.calls.mints === 0, JSON.stringify(fixture.calls))
+}
 await runCase('buy quote 5 percent worse', { gap: 5 }, {}, 'block', 'quote_far_from_market')
 await runCase('sell quote 5 percent worse', { gap: 5 }, { side: 'sell' }, 'block', 'quote_far_from_market')
 await runCase('quote 2 percent worse', { gap: 2 }, {}, 'no_go', 'costly')
