@@ -109,11 +109,22 @@ function renderResult(data) {
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', () => {
     const target = document.getElementById(button.dataset.copy)
-    if (!target || !navigator.clipboard) return
+    if (!target) return
+    // When the browser refuses the clipboard, the text is selected and the button says how to copy it by hand.
+    const byHand = () => {
+      const range = document.createRange()
+      range.selectNodeContents(target)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      button.textContent = 'Press Ctrl+C'
+      window.setTimeout(() => { button.textContent = 'Copy' }, 2500)
+    }
+    if (!navigator.clipboard) return byHand()
     navigator.clipboard.writeText(target.textContent).then(() => {
       button.textContent = 'Copied'
       window.setTimeout(() => { button.textContent = 'Copy' }, 1200)
-    }).catch(() => {})
+    }).catch(byHand)
   })
 }
 

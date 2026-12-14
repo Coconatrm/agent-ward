@@ -46,6 +46,9 @@ const send = (res, code, body, headers = {}) => {
 const unknown = (error, answer) => ({ error, verdict: 'unknown', answer })
 // A person who mistypes an address gets a page with a way back; an API or MCP client still gets the JSON answer.
 const NOT_FOUND_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found: Agent Ward</title><link rel="stylesheet" href="/style.css"></head><body><main class="not-found"><h1>Nothing here</h1><p>This address is not a page of Agent Ward.</p><p><a href="/">Go to Agent Ward</a></p></main></body></html>'
+// /mcp opened in a browser (the README links it) explains itself; an MCP client never sends Accept: text/html alone.
+const MCP_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Ward MCP endpoint</title><link rel="stylesheet" href="/style.css"></head><body><main class="not-found"><h1>Agent Ward MCP endpoint</h1><p>This address is for MCP clients, not for a browser. Add it to your client:</p><pre><code>{&quot;mcpServers&quot;:{&quot;agent-ward&quot;:{&quot;url&quot;:&quot;https://agentward.trade/mcp&quot;}}}</code></pre><p>One tool, <code>check_trade(token, side, size_usd, wallet?)</code>: call it before every Solana swap and send the swap only on go. Transport: streamable HTTP, JSON-RPC over POST.</p><p><a href="/">Try it on the page</a></p></main></body></html>'
+const browserOnMcp = (req) => /text\/html/.test(req.headers.accept || '') && !/text\/event-stream/.test(req.headers.accept || '')
 const wantsHtml = (req, pathname) => !pathname.startsWith('/api/') && pathname !== '/mcp' && /text\/html/.test(req.headers.accept || '')
 
 const sendStatic = (req, res, asset) => {
@@ -192,6 +195,10 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
           }
           return send(res, 200, errorResponse(body?.id, -32603, 'internal error'))
         }
+      }
+      if (url.pathname === '/mcp' && (req.method === 'GET' || req.method === 'HEAD') && browserOnMcp(req)) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+        return res.end(req.method === 'HEAD' ? undefined : MCP_HTML)
       }
       if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/mcp') {
         return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
