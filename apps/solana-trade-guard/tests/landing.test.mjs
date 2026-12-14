@@ -35,13 +35,16 @@ try {
   check('GET / serves HTML with the exact security headers', pageResponse.status === 200 && pageResponse.headers.get('content-type') === 'text/html; charset=utf-8' && pageResponse.headers.get('content-security-policy') === CSP && pageResponse.headers.get('x-content-type-options') === 'nosniff')
   check('landing responses use the static cache policy and referrer policy', pageResponse.headers.get('cache-control') === 'no-store' && pageResponse.headers.get('referrer-policy') === 'no-referrer')
 
-  const versioned = ['/style.css', '/app.js', '/theme.js'].every((route) => new RegExp('(src|href)="' + route.replace('.', '\\.') + '\\?v=[0-9a-f]{12}"').test(html))
+  const versioned = ['/style.css', '/app.js', '/saved.js', '/theme.js'].every((route) => new RegExp('(src|href)="' + route.replace('.', '\\.') + '\\?v=[0-9a-f]{12}"').test(html))
   check('the page names its script and stylesheets with a content hash', versioned)
   const hashed = await fetch(base + (/href="(\/style\.css\?v=[0-9a-f]{12})"/.exec(html) || [])[1])
   check('a versioned asset URL is served with no-store', hashed.status === 200 && hashed.headers.get('cache-control') === 'no-store')
 
   const styleResponse = await fetch(base + '/style.css')
   const appResponse = await fetch(base + '/app.js')
+  const savedResponse = await fetch(base + '/saved.js')
+  check('saved.js is served as JavaScript and defines the saved-amount helper', savedResponse.status === 200 && savedResponse.headers.get('content-type') === 'text/javascript; charset=utf-8' && (await savedResponse.text()).includes('AgentWardSaved'))
+  check('the demo button sits above the Try it section', html.indexOf('id="demo-button"') > 0 && html.indexOf('id="demo-button"') < html.indexOf('id="try-title"'))
   const app = await appResponse.text()
   check('style.css has the CSS content type', styleResponse.status === 200 && styleResponse.headers.get('content-type') === 'text/css; charset=utf-8')
   check('app.js has the JavaScript content type', appResponse.status === 200 && appResponse.headers.get('content-type') === 'text/javascript; charset=utf-8')

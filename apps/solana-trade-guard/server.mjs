@@ -15,10 +15,12 @@ const STATIC_ASSETS = Object.freeze({
   index: Object.freeze({ body: Buffer.from(versionAssetUrls(fs.readFileSync(path.join(HERE, 'public', 'index.html'), 'utf8'), {
     '/style.css': fs.readFileSync(path.join(HERE, 'public', 'style.css')),
     '/app.js': fs.readFileSync(path.join(HERE, 'public', 'app.js')),
+    '/saved.js': fs.readFileSync(path.join(HERE, 'public', 'saved.js')),
     '/theme.js': fs.readFileSync(path.join(HERE, 'public', 'theme.js'))
   })), type: 'text/html; charset=utf-8' }),
   style: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'style.css')), type: 'text/css; charset=utf-8' }),
   app: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'app.js')), type: 'text/javascript; charset=utf-8' }),
+  saved: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'saved.js')), type: 'text/javascript; charset=utf-8' }),
   theme: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'theme.js')), type: 'text/javascript; charset=utf-8' }),
   martianMono: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'fonts', 'martian-mono-latin.woff2')), type: 'font/woff2' })
 })
@@ -27,6 +29,7 @@ const STATIC_ROUTES = Object.freeze({
   '/index.html': STATIC_ASSETS.index,
   '/style.css': STATIC_ASSETS.style,
   '/app.js': STATIC_ASSETS.app,
+  '/saved.js': STATIC_ASSETS.saved,
   '/theme.js': STATIC_ASSETS.theme,
   '/fonts/martian-mono-latin.woff2': STATIC_ASSETS.martianMono
 })

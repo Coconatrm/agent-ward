@@ -21,6 +21,15 @@
   </header>
 
   <main>
+    <section class="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="visually-hidden">One-click demo</h2>
+      <button id="demo-button" class="demo-button" type="button" data-demo-size="1000000">Let an agent buy $1,000,000 of NVDAx</button>
+      <div id="demo-result" class="demo-result" aria-live="polite" aria-busy="false">
+        <p class="demo-hint">One live check: the Jupiter quote against the CoinGecko market price, the pool and the mint. Up to a minute.</p>
+      </div>
+      <button id="demo-small" class="demo-small" type="button" data-demo-size="1000">or try $1,000 → Go</button>
+    </section>
+
     <section aria-labelledby="try-title">
       <div class="section-heading">
         <p class="kicker">Live check</p>
@@ -106,6 +115,7 @@
     <p>Price data by CoinGecko. On-chain data by GeckoTerminal. Quotes by Jupiter.</p>
     <p>Not investment advice. The guard reads prices and quotes; it never signs or sends a transaction.</p>
   </footer>
+  <script src="/saved.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

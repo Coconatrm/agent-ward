@@ -64,6 +64,28 @@ for (const button of document.querySelectorAll('[data-mint]')) {
   })
 }
 
+// One request to the guard. Resolves to { data } on an answer or { message } with a plain failure sentence.
+async function requestCheck(params) {
+  try {
+    const response = await fetch('/api/check?' + params.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(90_000) })
+    let data = null
+    try { data = await response.json() } catch {}
+
+    if (response.status === 429) {
+      const retryHeader = response.headers.get('retry-after')
+      const retryBody = typeof data?.answer === 'string' ? /retry in (\d+) seconds/i.exec(data.answer)?.[1] : null
+      const retryN = Number(retryHeader)
+      const wait = retryHeader && Number.isFinite(retryN) && retryN >= 0 ? String(retryN) : retryBody || 'a few'
+      return { message: `Too many checks from your address; try again in ${wait} seconds.` }
+    }
+    if (response.status === 503) return { message: 'The guard is busy; try again shortly.' }
+    if (!response.ok || !data) return { message: 'The check could not be completed.' }
+    return { data }
+  } catch {
+    return { message: 'Network failure. Check your connection and try again.' }
+  }
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
   if (!form.reportValidity()) return
@@ -78,29 +100,61 @@ form.addEventListener('submit', async (event) => {
   result.setAttribute('aria-busy', 'true')
   result.replaceChildren(element('p', 'result-placeholder', 'Checking the quote, market, pool and mint...'))
 
-  try {
-    const response = await fetch('/api/check?' + params.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(90_000) })
-    let data = null
-    try { data = await response.json() } catch {}
-
-    if (response.status === 429) {
-      const retryHeader = response.headers.get('retry-after')
-      const retryBody = typeof data?.answer === 'string' ? /retry in (\d+) seconds/i.exec(data.answer)?.[1] : null
-      const retryN = Number(retryHeader)
-      const wait = retryHeader && Number.isFinite(retryN) && retryN >= 0 ? String(retryN) : retryBody || 'a few'
-      showMessage(`Too many checks from your address; try again in ${wait} seconds.`)
-    } else if (response.status === 503) {
-      showMessage('The guard is busy; try again shortly.')
-    } else if (!response.ok || !data) {
-      showMessage('The check could not be completed.')
-    } else {
-      renderResult(data)
-    }
-  } catch {
-    showMessage('Network failure. Check your connection and try again.')
-  } finally {
-    submitButton.disabled = false
-    submitButton.textContent = 'Check trade'
-    result.setAttribute('aria-busy', 'false')
-  }
+  const outcome = await requestCheck(params)
+  if (outcome.data) renderResult(outcome.data)
+  else showMessage(outcome.message)
+  submitButton.disabled = false
+  submitButton.textContent = 'Check trade'
+  result.setAttribute('aria-busy', 'false')
 })
+
+// The one-click demo: an agent tries a $1,000,000 NVDAx buy; the page shows one sentence and one number.
+const DEMO_MINT = 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh'
+const demoResult = document.querySelector('#demo-result')
+const demoButtons = [...document.querySelectorAll('[data-demo-size]')]
+const PROVIDERS = [[/^coingecko/i, 'CoinGecko'], [/^jupiter/i, 'Jupiter'], [/^solana rpc/i, 'Solana RPC']]
+
+function sourcesLine(data) {
+  // one entry per provider, marked failed when any of its calls failed
+  const failedBy = new Map()
+  for (const item of Array.isArray(data.sources) ? data.sources : []) {
+    const raw = typeof item?.name === 'string' ? item.name : 'source'
+    const name = (PROVIDERS.find(([pattern]) => pattern.test(raw)) || [null, raw])[1]
+    failedBy.set(name, failedBy.get(name) === true || item?.ok !== true)
+  }
+  const names = [...failedBy].map(([name, failed]) => failed ? name + ' (failed)' : name)
+  const time = typeof data.data_time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(data.data_time)
+    ? data.data_time.slice(0, 10) + ' ' + data.data_time.slice(11, 19) + ' UTC'
+    : 'unavailable'
+  return `Sources: ${names.length ? names.join(', ') : 'none returned'}. Data time: ${time}.`
+}
+
+function renderDemo(data) {
+  const saved = window.AgentWardSaved ? window.AgentWardSaved.savedUsd(data) : null
+  const verdict = typeof data.verdict === 'string' ? data.verdict : 'unknown'
+  const VERDICT_CLASS = { go: 'verdict-go', no_go: 'verdict-no-go', block: 'verdict-block', unknown: 'verdict-unknown' }
+  const headline = element('p', 'demo-headline ' + (VERDICT_CLASS[verdict] || 'verdict-unknown'))
+  const children = [headline]
+  if (saved != null) {
+    headline.append(element('span', 'demo-stamp', 'Blocked.'), document.createTextNode(' Agent Ward just saved '), element('span', 'demo-number', window.AgentWardSaved.dollars(saved)), document.createTextNode('.'))
+    children.push(element('p', 'demo-reason', window.AgentWardSaved.savedReason(data, saved)))
+  } else {
+    headline.textContent = typeof data.answer === 'string' ? data.answer : 'No answer was returned.'
+  }
+  children.push(element('p', 'demo-sources', sourcesLine(data)))
+  demoResult.replaceChildren(...children)
+}
+
+for (const button of demoButtons) {
+  button.addEventListener('click', async () => {
+    const size = button.dataset.demoSize
+    for (const other of demoButtons) other.disabled = true
+    demoResult.setAttribute('aria-busy', 'true')
+    demoResult.replaceChildren(element('p', 'demo-hint', `The agent asks Agent Ward about a $${Number(size).toLocaleString('en-US')} NVDAx buy...`))
+    const outcome = await requestCheck(new URLSearchParams({ token: DEMO_MINT, side: 'buy', size_usd: size }))
+    if (outcome.data) renderDemo(outcome.data)
+    else demoResult.replaceChildren(element('p', 'error-message', outcome.message))
+    for (const other of demoButtons) other.disabled = false
+    demoResult.setAttribute('aria-busy', 'false')
+  })
+}
