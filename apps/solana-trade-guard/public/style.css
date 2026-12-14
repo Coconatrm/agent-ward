@@ -130,7 +130,7 @@ html[data-theme="linen"] {
 @font-face { font-family: "Martian Mono"; src: url("/fonts/martian-mono-latin.woff2") format("woff2"); font-display: swap; }
 * { box-sizing: border-box; }
 html { background: var(--background); }
-body { margin: 0; background: var(--background); color: var(--text); font: 15px/1.55 Inter, "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+body { margin: 0; background: var(--background); color: var(--text); font: 15px/1.55 Inter, "Segoe UI Variable Text", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-weight: 460; }
 a { color: var(--accent); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
@@ -151,7 +151,7 @@ h2 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 900; letter-spac
 .verdict-go .verdict-stamp { color: var(--gain); }.verdict-no-go .verdict-stamp { color: var(--premium-positive); }.verdict-block .verdict-stamp { color: var(--flag-red-bg); }.verdict-unknown .verdict-stamp { color: var(--verdict-neutral); }
 .snippet-grid { display: grid; gap: 0; border-block: 3px solid var(--text); }.snippet-card { min-width: 0; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--background); }.snippet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .copy-button, .example-button { padding: 4px 9px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted-text); font-size: 12px; }.copy-button:hover, .example-button:hover { border-color: var(--accent); color: var(--text); }
-pre { margin: 0; padding: 15px; overflow-x: auto; background: var(--text); color: var(--surface); }code, #mint { font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 13px; }
+pre { margin: 0; padding: 15px; overflow-x: auto; background: var(--text); color: var(--surface); }code, #mint { font-weight: 500; font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 13px; }
 .try-layout { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 28px; align-items: start; }form, .result { padding: 18px 0; border-block: 3px solid var(--text); background: transparent; }
 label { display: block; margin-bottom: 6px; color: var(--muted-text); font-size: 12px; font-weight: 700; }input, select { width: 100%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--text); }input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 8px 0 16px; color: var(--muted-text); font-size: 12px; }.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }.primary-button { width: 100%; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fill-text); font-weight: 800; }.primary-button:disabled { cursor: wait; opacity: .55; }
@@ -225,7 +225,7 @@ main section.demo { padding: 44px 0 40px; }
 
 /* Linen, the calm theme (owner 2026-12-14): for readers who find the bright theme loud. No hard dark rules, no offset
    shadows, softer corners and weights; the colours come from the tokens above. */
-html[data-theme="linen"] body { font-weight: 400; }
+html[data-theme="linen"] body { font-weight: 460; }
 html[data-theme="linen"] .theme-toggle, html[data-theme="linen"] .product-link, html[data-theme="linen"] .site-nav a { color: var(--text); }
 html[data-theme="linen"] .hero { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
 html[data-theme="linen"] .hero .lede { color: var(--muted-text); }
