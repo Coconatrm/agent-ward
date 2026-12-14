@@ -164,8 +164,8 @@ function answerFor({ verdict, main, side, sizeUsd, gapPct, thresholds, liquidity
   if (main.code === 'no_market_price') return 'Unknown: the CoinGecko response has no usable market price for this token.'
   if (main.code === 'pool_inactive') return 'Blocked: the deepest dollar pool recorded 0 transactions in the last 24 hours.'
   if (main.code === 'no_route') return 'Blocked: the Jupiter router found 0 routes for this trade.'
-  if (main.code === 'honeypot') return 'Blocked: the CoinGecko data reports 1 honeypot flag for this token.'
-  if (main.code === 'mint_paused') return 'Blocked: on-chain mint facts report 1 paused mint.'
+  if (main.code === 'honeypot') return 'Blocked: CoinGecko flags this token as a honeypot.'
+  if (main.code === 'mint_paused') return 'Blocked: the mint is paused on Solana, so the token cannot move.'
   if (main.code === 'dry_run_failed') {
     const cause = dryRunCause(dryRun?.err)
     return cause ? `No go: the dry run of this swap failed because ${cause}.` : 'No go: the dry run reported that this swap would fail.'
@@ -457,17 +457,17 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
     if (output.data_age_s != null && output.data_age_s > limits.maxDataAgeS) {
       output.reasons.push(reason('stale_data', 'block', `The oldest market data is ${displayNumber(output.data_age_s)} seconds old, above ${displayNumber(limits.maxDataAgeS)} seconds.`))
     }
-    if (output.security.is_honeypot === 'yes') output.reasons.push(reason('honeypot', 'block', 'CoinGecko reports 1 honeypot flag.'))
-    if (output.security.paused === true) output.reasons.push(reason('mint_paused', 'block', 'On-chain mint facts report 1 paused mint.'))
+    if (output.security.is_honeypot === 'yes') output.reasons.push(reason('honeypot', 'block', 'CoinGecko flags this token as a honeypot.'))
+    if (output.security.paused === true) output.reasons.push(reason('mint_paused', 'block', 'The mint is paused (read on Solana).'))
     if (output.security.mint_authority === 'yes') {
-      const source = output.security.source === 'chain' ? 'On-chain mint facts' : 'CoinGecko fallback data'
-      output.reasons.push(reason('mint_authority_live', 'warn', `${source} reports 1 live mint authority.`))
+      const source = output.security.source === 'chain' ? 'read on Solana' : 'from CoinGecko fallback data'
+      output.reasons.push(reason('mint_authority_live', 'warn', `The mint authority is live: more tokens can be minted (${source}).`))
     }
     if (output.security.freeze_authority === 'yes') {
-      const source = output.security.source === 'chain' ? 'On-chain mint facts' : 'CoinGecko fallback data'
-      output.reasons.push(reason('freeze_authority_live', 'warn', `${source} reports 1 live freeze authority.`))
+      const source = output.security.source === 'chain' ? 'read on Solana' : 'from CoinGecko fallback data'
+      output.reasons.push(reason('freeze_authority_live', 'warn', `The freeze authority is live: accounts holding it can be frozen (${source}).`))
     }
-    if (output.security.permanent_delegate) output.reasons.push(reason('permanent_delegate', 'warn', 'On-chain mint facts report 1 permanent delegate.'))
+    if (output.security.permanent_delegate) output.reasons.push(reason('permanent_delegate', 'warn', 'The issuer holds a permanent delegate: it can move this token out of any account (read on Solana).'))
 
     if (wallet && quoteResult?.ok) {
       let built

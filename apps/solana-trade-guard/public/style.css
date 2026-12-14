@@ -120,7 +120,7 @@ h2 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 900; letter-spac
 .verdict-list { border-top: 3px solid var(--text); }.verdict-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 24px; margin: 0; padding: 20px 18px; border-bottom: 1px solid var(--border); border-left: 10px solid; }
 .verdict-go { border-left-color: var(--flag-ok-bg); }.verdict-no-go { border-left-color: var(--flag-amber-bg); }.verdict-block { border-left-color: var(--flag-red-bg); }.verdict-unknown { border-left-color: var(--verdict-neutral); }
 .verdict-stamp { display: inline-block; width: fit-content; font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -.04em; text-transform: uppercase; }
-.verdict-go .verdict-stamp { color: var(--flag-ok-bg); }.verdict-no-go .verdict-stamp { color: var(--premium-positive); }.verdict-block .verdict-stamp { color: var(--flag-red-bg); }.verdict-unknown .verdict-stamp { color: var(--verdict-neutral); }
+.verdict-go .verdict-stamp { color: var(--gain); }.verdict-no-go .verdict-stamp { color: var(--premium-positive); }.verdict-block .verdict-stamp { color: var(--flag-red-bg); }.verdict-unknown .verdict-stamp { color: var(--verdict-neutral); }
 .snippet-grid { display: grid; gap: 0; border-block: 3px solid var(--text); }.snippet-card { min-width: 0; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--background); }.snippet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .copy-button, .example-button { padding: 4px 9px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted-text); font-size: 12px; }.copy-button:hover, .example-button:hover { border-color: var(--accent); color: var(--text); }
 pre { margin: 0; padding: 15px; overflow-x: auto; background: var(--text); color: var(--surface); }code, #mint { font-family: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 13px; }
@@ -163,7 +163,7 @@ main section.demo { padding: 44px 0 40px; }
 .checks { list-style: none; padding: 0; }
 .checks li { margin: 0 0 6px; }
 .check-mark { display: inline-block; width: 1.2em; font-weight: 700; }
-.check-ok .check-mark { color: var(--flag-ok-bg); }
+.check-ok .check-mark { color: var(--gain); }
 .check-bad .check-mark { color: var(--flag-red-bg); }
 .check-warn .check-mark { color: var(--accent); }
 /* The demo's reserved space reads as a waiting answer, not an empty box. */
