@@ -329,4 +329,6 @@ html[data-theme="dark"] .site-nav a, html[data-theme="dark"] .theme-toggle { col
 /* The tool signature is short and carries hover tips on its parameters: it wraps instead of scrolling, so the box does
    not clip the tips (outside audit 14.12: every tip was cut off by the scrolling box). */
 .code-box pre:has(#tool-signature) { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The signature box holds hover tips that rise above it: it must not clip them (owner 14.12, a black sliver in the video). */
+.code-box:has(#tool-signature) { overflow: visible; }
 html[data-theme="linen"] .code-box pre { border: 0; border-radius: 0; background: transparent; }
