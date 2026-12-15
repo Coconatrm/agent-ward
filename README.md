@@ -32,6 +32,14 @@ Without a key the public CoinGecko plan allows about two checks a minute (the th
 
 Stdio MCP: `node apps/solana-trade-guard/mcp-stdio.mjs`.
 
+### Listings
+
+- Official MCP Registry: `io.github.Coconatrm/agent-ward`
+- Glama: [glama.ai/mcp/servers/Coconatrm/agent-ward](https://glama.ai/mcp/servers/Coconatrm/agent-ward), where you can
+  browse the tool, see its quality score and try it online in the MCP Inspector.
+
+[![Agent Ward MCP server](https://glama.ai/mcp/servers/Coconatrm/agent-ward/badges/card.svg)](https://glama.ai/mcp/servers/Coconatrm/agent-ward)
+
 A recorded run of an LLM agent that calls the guard before five orders, and stops on a block: [apps/solana-trade-guard/docs/agent-transcript.md](apps/solana-trade-guard/docs/agent-transcript.md).
 
 ## The decision rule
