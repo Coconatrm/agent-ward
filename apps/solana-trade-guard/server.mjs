@@ -90,7 +90,10 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
   const runtime = createRuntime({ env, mode, here: HERE, fixturesDir, fetchImpl, now })
   const { cg, recordedAt } = runtime
   const guard = providedGuard || runtime.guard
-  const handleMcp = createMcpHandler({ guard: { checkTrade: (input) => guard.checkTrade(input, { via: 'mcp' }) } })
+  const mcpFor = (via) => createMcpHandler({ guard: { checkTrade: (input) => guard.checkTrade(input, { via }) } })
+  const handleMcp = mcpFor('mcp')
+  // The site's own demo recordings call MCP too; marked as the page, they are kept out of the agents' count.
+  const handleMcpPage = mcpFor('page')
   const rateValue = Number(env.GUARD_RATE_PER_MIN)
   const maxValue = Number(env.GUARD_MAX_CONCURRENT)
   const limiter = createRateLimiter({ perMinute: Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 30, now })
@@ -196,7 +199,8 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
               return send(res, 200, errorResponse(body?.id, -32000, 'rate limited'))
             }
           }
-          const reply = toolCall ? await gate.run(() => handleMcp(body)) : await handleMcp(body)
+          const mcp = via === 'page' ? handleMcpPage : handleMcp
+          const reply = toolCall ? await gate.run(() => mcp(body)) : await mcp(body)
           if (reply?.busy === true) return send(res, 200, errorResponse(body?.id, -32000, 'busy'))
           return send(res, reply.status, reply.body)
         } catch {

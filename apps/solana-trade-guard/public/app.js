@@ -309,8 +309,12 @@ function renderDemo(data) {
   const headline = element('p', 'demo-headline ' + (VERDICT_CLASS[verdict] || 'verdict-unknown'))
   const children = [headline]
   if (saved != null) {
-    headline.append(element('span', 'demo-stamp', 'Blocked.'), document.createTextNode(' Agent Ward just saved '), element('span', 'demo-number', window.AgentWardSaved.dollars(saved)), document.createTextNode('.'))
-    children.push(withFigures(element('p', 'demo-reason'), window.AgentWardSaved.savedReason(data, saved)))
+    // Say what the trade would get at market, not a counterfactual "saved": the agent lost nothing, it was stopped.
+    const S = window.AgentWardSaved, symbol = typeof data.token?.symbol === 'string' && data.token.symbol ? data.token.symbol : 'the token'
+    const worth = element('span', 'demo-number', S.dollars(data.size_usd - saved))
+    if (data.side === 'buy') headline.append(element('span', 'demo-stamp', 'Blocked.'), document.createTextNode(` This ${S.dollars(data.size_usd)} buy would get ${symbol} worth `), worth, document.createTextNode(' at market.'))
+    else headline.append(element('span', 'demo-stamp', 'Blocked.'), document.createTextNode(` ${symbol} worth ${S.dollars(data.size_usd)} at market would sell for `), worth, document.createTextNode('.'))
+    children.push(withFigures(element('p', 'demo-reason'), S.differenceLine(data)))
   } else {
     headline.textContent = typeof data.answer === 'string' ? data.answer : 'No answer was returned.'
   }
@@ -352,7 +356,7 @@ async function loadStats () {
     statsLine.append(`Live counter since ${since}: no agent has called the guard over MCP or the API yet.${pageText}`)
   } else {
     const b = document.createElement('strong'); b.textContent = '$' + count(a.saved_usd)
-    statsLine.append(`Live counter since ${since}: agents ran ${count(a.checks)} check${a.checks === 1 ? '' : 's'} over MCP or the API and ${count(a.blocked)} ${a.blocked === 1 ? 'was' : 'were'} blocked, sparing `, b, ` they would have lost at market.${pageText}`)
+    statsLine.append(`Live counter since ${since}: agents ran ${count(a.checks)} check${a.checks === 1 ? '' : 's'} over MCP or the API; the ${count(a.blocked)} blocked ${a.blocked === 1 ? 'one was' : 'ones were'} `, b, ` worse than the market price.${pageText}`)
   }
   statsLine.hidden = false
 }

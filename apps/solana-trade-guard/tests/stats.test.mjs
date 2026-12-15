@@ -67,7 +67,8 @@ try {
   await fetch(base + `/api/check?token=${T}&side=buy&size_usd=10`, { headers: { 'x-agent-ward-client': 'page' } })
   await fetch(base + `/api/check?token=${T}&side=buy&size_usd=10`)
   await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'check_trade', arguments: { token: T, side: 'buy', size_usd: 10 } } }) })
-  check('page, http and mcp are told apart', seen.join(',') === 'page,http,mcp', seen.join(','))
+  await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-agent-ward-client': 'page' }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'check_trade', arguments: { token: T, side: 'buy', size_usd: 10 } } }) })
+  check('page, http and mcp are told apart; a page-marked MCP call counts as the page', seen.join(',') === 'page,http,mcp,page', seen.join(','))
   server.close()
 } finally {
   await rm(dir, { recursive: true, force: true })

@@ -28,10 +28,17 @@
   function savedReason (data, saved) {
     const symbol = typeof data.token?.symbol === 'string' && data.token.symbol ? data.token.symbol : 'the token'
     const gap = data.quote?.gap_pct
-    const gapText = typeof gap === 'number' && Number.isFinite(gap) ? ` The Jupiter price is ${gap}% worse than the CoinGecko market price.` : ''
+    const gapText = typeof gap === 'number' && Number.isFinite(gap) ? ` The Jupiter price is ${Math.round(gap * 10) / 10}% worse than the CoinGecko market price.` : ''
     const worth = dollars(data.size_usd - saved)
     if (data.side === 'buy') return `It would have paid ${dollars(data.size_usd)} for ${symbol} worth ${worth} at market.${gapText}`
     return `It would have sold ${symbol} worth ${dollars(data.size_usd)} at market for ${worth}.${gapText}`
+  }
+
+  // Under the blocked headline: the gap, and why a slippage limit would not have stopped it.
+  function differenceLine (data) {
+    const gap = data?.quote?.gap_pct
+    const gapText = typeof gap === 'number' && Number.isFinite(gap) ? `The Jupiter price is ${Math.round(gap * 10) / 10}% worse than the CoinGecko market price. ` : ''
+    return gapText + 'A slippage limit measures the route against its own quote; Agent Ward measures it against an independent market price, the pool and the mint.'
   }
 
   // One UTC format for every data time on the page: 2026-12-14 14:16:08 UTC.
@@ -121,5 +128,5 @@
     return { naive, caught: by.length ? `Caught by ${join(by)}.` : 'Caught by the guard\'s limits.' }
   }
 
-  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, dollars, utcTime, checksList, naiveContrast })
+  root.AgentWardSaved = Object.freeze({ savedUsd, savedReason, differenceLine, dollars, utcTime, checksList, naiveContrast })
 })(globalThis)
