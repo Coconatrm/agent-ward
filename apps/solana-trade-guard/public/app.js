@@ -103,7 +103,7 @@ function renderResult(data) {
   const title = element('div', 'result-title')
   const VERDICT_CLASS = { go: 'verdict-go', no_go: 'verdict-no-go', block: 'verdict-block', unknown: 'verdict-unknown' }
   title.classList.add(VERDICT_CLASS[verdict] || 'verdict-unknown')
-  const VERDICT_TIP = { go: 'Safe to send this swap.', no_go: 'Do not send it now; it may pass later.', block: 'Do not send this swap.', unknown: 'Not enough data: do not send.' }
+  const VERDICT_TIP = { go: 'Inside the limits: the agent may send it.', no_go: 'Do not send it now; it may pass later.', block: 'Do not send this swap.', unknown: 'Not enough data: do not send.' }
   const stamp = element('span', 'verdict-stamp', verdict)
   stamp.dataset.tip = VERDICT_TIP[verdict] || VERDICT_TIP.unknown
   stamp.tabIndex = 0
@@ -287,7 +287,8 @@ form.addEventListener('submit', async (event) => {
 const DEMO_MINT = 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh'
 const demoResult = document.querySelector('#demo-result')
 const demoButtons = [...document.querySelectorAll('[data-demo-size]')]
-const PROVIDERS = [[/^coingecko/i, 'CoinGecko'], [/^jupiter/i, 'Jupiter'], [/^solana rpc/i, 'Solana RPC']]
+// The three token endpoints are CoinGecko's on-chain API, served by GeckoTerminal: named as the footer names them.
+const PROVIDERS = [[/^coingecko/i, 'GeckoTerminal'], [/^jupiter/i, 'Jupiter'], [/^solana rpc/i, 'Solana RPC']]
 
 function sourcesLine(data) {
   // one entry per provider, marked failed when any of its calls failed

@@ -9,7 +9,7 @@ the live Jupiter quote: a buy that size pays far more than the CoinGecko market 
 `Blocked` and shows the dollars the agent would have lost at market (over $200,000 each time we ran it; the number is
 live, not stored). *or try $1,000* answers `Go` on the same token.
 
-![One-click demo: Blocked, and the dollars saved](docs/screenshots/ward-demo-blocked.jpg)
+![One-click demo: a $1,000,000 NVDAx buy is Blocked, with what the order would get at market](docs/screenshots/ward-demo-blocked.jpg)
 
 - Live: https://agentward.trade/
 - MCP (streamable HTTP): https://agentward.trade/mcp, one tool: `check_trade(token, side, size_usd, wallet?)`

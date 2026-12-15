@@ -115,7 +115,7 @@ export function createMcpHandler({ guard } = {}) {
           result: {
             protocolVersion: selectedVersion,
             capabilities: { tools: {} },
-            serverInfo: { name: 'agent-ward', title: 'Agent Ward', version: '1.1.0' }
+            serverInfo: { name: 'agent-ward', title: 'Agent Ward', version: '1.0.0' }
           }
         }
       }

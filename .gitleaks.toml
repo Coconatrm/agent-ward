@@ -1,0 +1,11 @@
+# gitleaks: the default rules, plus an allowlist for public Solana token addresses that the generic-api-key rule
+# mistakes for keys. These are mint addresses anyone can read on chain, not secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Solana mint addresses used in examples and docs"
+regexes = [
+  '''Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh''',  # NVDAx mint
+  '''JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN''',  # JUP mint
+]

@@ -374,3 +374,6 @@ html[data-theme="linen"] .code-box pre { border: 0; border-radius: 0; background
 .mcp-strip-docs:hover { text-decoration: underline; }
 html[data-theme="linen"] .mcp-strip-docs { color: var(--accent); }
 @media (max-width: 720px) { .mcp-strip-meta { flex-basis: 100%; } }
+
+/* The full-bleed bands use 50vw, which includes the scrollbar: clip the sideways overflow it leaves (outside review 15.12). */
+html { overflow-x: clip; }

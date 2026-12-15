@@ -4,7 +4,7 @@
 
 import { once } from 'node:events'
 import { CHECK_TRADE_TOOL } from '../lib/mcp.mjs'
-import { PARAMS, VERDICTS, llmsTxt, mcpPageHtml, serverCard } from '../lib/agent-docs.mjs'
+import { PARAMS, VERDICTS, llmsTxt, mcpPageHtml, serverCard, SERVER_VERSION } from '../lib/agent-docs.mjs'
 import { createGuardServer } from '../server.mjs'
 
 let passed = 0, failed = 0
@@ -49,5 +49,10 @@ try {
   check('POST /mcp still answers JSON-RPC', (await rpc.json()).result.tools[0].name === 'check_trade')
 } finally { server.close() }
 
+{
+  const mcpSrc = (await import('node:fs')).readFileSync(new URL('../lib/mcp.mjs', import.meta.url), 'utf8')
+  const m = /serverInfo:\s*\{[^}]*version:\s*'([^']+)'/.exec(mcpSrc)
+  check('serverInfo, the server card and server.json carry one version', m && m[1] === SERVER_VERSION, m && m[1])
+}
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) process.exitCode = 1
