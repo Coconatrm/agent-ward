@@ -354,6 +354,8 @@ async function loadStats () {
   statsLine.replaceChildren()
   if (a.checks === 0) {
     statsLine.append(`Live counter since ${since}: no agent has called the guard over MCP or the API yet.${pageText}`)
+  } else if (a.blocked === 0) {
+    statsLine.append(`Live counter since ${since}: agents ran ${count(a.checks)} check${a.checks === 1 ? '' : 's'} over MCP or the API, none blocked.${pageText}`)
   } else {
     const b = document.createElement('strong'); b.textContent = '$' + count(a.saved_usd)
     statsLine.append(`Live counter since ${since}: agents ran ${count(a.checks)} check${a.checks === 1 ? '' : 's'} over MCP or the API; the ${count(a.blocked)} blocked ${a.blocked === 1 ? 'one was' : 'ones were'} `, b, ` worse than the market price.${pageText}`)
