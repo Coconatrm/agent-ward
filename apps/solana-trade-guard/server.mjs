@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRuntime, guardModeFromEnv } from './lib/build.mjs'
 import { createMcpHandler, errorResponse } from './lib/mcp.mjs'
+import { llmsTxt, mcpPageHtml, serverCard } from './lib/agent-docs.mjs'
 import { clientKey, createGate, createRateLimiter } from '../solana-common/lib/limits.mjs'
 import { versionAssetUrls } from '../solana-common/lib/asset-version.mjs'
 
@@ -49,7 +50,13 @@ const unknown = (error, answer) => ({ error, verdict: 'unknown', answer })
 // A person who mistypes an address gets a page with a way back; an API or MCP client still gets the JSON answer.
 const NOT_FOUND_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found: Agent Ward</title><link rel="stylesheet" href="/style.css"></head><body><main class="not-found"><h1>Nothing here</h1><p>This address is not a page of Agent Ward.</p><p><a href="/">Go to Agent Ward</a></p></main></body></html>'
 // /mcp opened in a browser (the README links it) explains itself; an MCP client never sends Accept: text/html alone.
-const MCP_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Ward MCP endpoint</title><link rel="stylesheet" href="/style.css"></head><body><main class="not-found"><h1>Agent Ward MCP endpoint</h1><p>This address is for MCP clients, not for a browser. Add it to your client:</p><pre><code>{&quot;mcpServers&quot;:{&quot;agent-ward&quot;:{&quot;url&quot;:&quot;https://agentward.trade/mcp&quot;}}}</code></pre><p>One tool, <code>check_trade(token, side, size_usd, wallet?)</code>: call it before every Solana swap and send the swap only on go. Transport: streamable HTTP, JSON-RPC over POST.</p><p><a href="/">Try it on the page</a></p></main></body></html>'
+const MCP_HTML = mcpPageHtml()
+// For agents and catalogs: the same description as Markdown for a model and as JSON for a machine.
+const AGENT_DOCS = Object.freeze({
+  '/llms.txt': Object.freeze({ body: Buffer.from(llmsTxt()), type: 'text/markdown; charset=utf-8' }),
+  '/.well-known/mcp/server-card.json': Object.freeze({ body: Buffer.from(JSON.stringify(serverCard(), null, 2)), type: 'application/json; charset=utf-8' })
+})
+const jsonOnMcp = (req) => /application\/json/.test(req.headers.accept || '') && !/text\/(html|event-stream)/.test(req.headers.accept || '')
 const browserOnMcp = (req) => /text\/html/.test(req.headers.accept || '') && !/text\/event-stream/.test(req.headers.accept || '')
 const wantsHtml = (req, pathname) => !pathname.startsWith('/api/') && pathname !== '/mcp' && /text\/html/.test(req.headers.accept || '')
 
@@ -209,6 +216,16 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
           }
           return send(res, 200, errorResponse(body?.id, -32603, 'internal error'))
         }
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && Object.hasOwn(AGENT_DOCS, url.pathname)) {
+        const doc = AGENT_DOCS[url.pathname]
+        res.writeHead(200, { 'content-type': doc.type, 'content-length': String(doc.body.length), 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', ...HARDENING })
+        return res.end(req.method === 'HEAD' ? undefined : doc.body)
+      }
+      if (url.pathname === '/mcp' && (req.method === 'GET' || req.method === 'HEAD') && jsonOnMcp(req)) {
+        const card = AGENT_DOCS['/.well-known/mcp/server-card.json']
+        res.writeHead(200, { 'content-type': card.type, 'content-length': String(card.body.length), 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', ...HARDENING, link: '</llms.txt>; rel="alternate"; type="text/markdown"' })
+        return res.end(req.method === 'HEAD' ? undefined : card.body)
       }
       if (url.pathname === '/mcp' && (req.method === 'GET' || req.method === 'HEAD') && browserOnMcp(req)) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', ...HARDENING, 'referrer-policy': 'no-referrer' })

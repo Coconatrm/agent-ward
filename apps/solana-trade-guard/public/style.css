@@ -334,3 +334,30 @@ html[data-theme="dark"] .site-nav a, html[data-theme="dark"] .theme-toggle { col
 /* The signature box holds hover tips that rise above it: it must not clip them (owner 14.12, a black sliver in the video). */
 .code-box:has(#tool-signature) { overflow: visible; }
 html[data-theme="linen"] .code-box pre { border: 0; border-radius: 0; background: transparent; }
+
+/* /mcp: the endpoint explained for people; the same facts live in /llms.txt and the server card for machines. */
+.doc { max-width: 52rem; margin: 0 auto; padding: 40px 20px 64px; }
+.doc-brand { display: flex; align-items: center; gap: 12px; margin: 0 0 36px; font-weight: 700; }
+.doc-brand a { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-size: 18px; }
+.doc-logo { width: 34px; height: 34px; padding: 5px; background: #081321; border-radius: 6px; }
+.doc-logo .logo-body { fill: #FFF1D2; } .doc-logo .logo-dot { fill: #FF6B2C; }
+.doc-tag { border: 1px solid var(--border); padding: 2px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-text); }
+.doc h1 { font-size: clamp(32px, 5.2vw, 52px); line-height: 1.04; letter-spacing: -.03em; margin: 0 0 18px; font-weight: 850; }
+.doc-lede { font-size: 18px; max-width: 44rem; margin: 0 0 22px; }
+.doc-endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; background: var(--surface); border-left: 4px solid var(--accent); margin: 0 0 40px; }
+.doc-endpoint span:first-child { font-weight: 800; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.doc-endpoint code { font-size: 15px; }
+.doc-endpoint span:last-child { color: var(--muted-text); font-size: 13px; }
+.doc-sec { margin: 0 0 40px; }
+.doc h2 { font-size: 22px; margin: 0 0 14px; padding-top: 14px; border-top: 2px solid var(--text); }
+.doc h3 { font-size: 14px; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); }
+.doc pre code { color: inherit; white-space: pre; }
+.doc-table { overflow-x: auto; }
+.doc table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.doc th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); }
+.doc .v-go { color: var(--gain); } .doc .v-no_go, .doc .v-unknown { color: var(--warn-text); } .doc .v-block { color: var(--flag-red-bg); }
+.doc-note { color: var(--muted-text); margin-top: 12px; }
+.doc-links { padding-left: 18px; } .doc-links li { margin: 6px 0; }
+.doc a { color: var(--accent); }
+.doc-foot { border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted-text); }

@@ -35,6 +35,8 @@ Stdio MCP: `node apps/solana-trade-guard/mcp-stdio.mjs`.
 ### Listings
 
 - Official MCP Registry: `io.github.Coconatrm/agent-ward`
+- For models and machines: [llms.txt](https://agentward.trade/llms.txt) and the
+  [MCP server card](https://agentward.trade/.well-known/mcp/server-card.json), both built from the served tool schema
 - Glama: [glama.ai/mcp/servers/Coconatrm/agent-ward](https://glama.ai/mcp/servers/Coconatrm/agent-ward), where you can
   browse the tool, see its quality score and try it online in the MCP Inspector.
 
