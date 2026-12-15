@@ -361,3 +361,16 @@ html[data-theme="linen"] .code-box pre { border: 0; border-radius: 0; background
 .doc-links { padding-left: 18px; } .doc-links li { margin: 6px 0; }
 .doc a { color: var(--accent); }
 .doc-foot { border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted-text); }
+
+/* The MCP endpoint in the hero: the one address an agent developer came for, copyable, with its docs one click away. */
+.mcp-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: fit-content; max-width: 100%; margin: 22px 0 0; padding: 10px 12px 10px 16px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-left: 4px solid var(--fill); background: color-mix(in srgb, currentColor 6%, transparent); }
+.mcp-strip-label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.mcp-strip code { font-size: 15px; font-weight: 600; color: inherit; }
+.mcp-strip-copy { height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mcp-strip-copy:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.mcp-strip-copy:focus-visible, .mcp-strip-docs:focus-visible { outline: 2px solid var(--fill); outline-offset: 2px; }
+.mcp-strip-meta { font-size: 13px; opacity: .75; }
+.mcp-strip-docs { color: var(--fill); font-weight: 700; text-decoration: none; }
+.mcp-strip-docs:hover { text-decoration: underline; }
+html[data-theme="linen"] .mcp-strip-docs { color: var(--accent); }
+@media (max-width: 720px) { .mcp-strip-meta { flex-basis: 100%; } }
