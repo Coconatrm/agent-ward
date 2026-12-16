@@ -10,6 +10,33 @@ export const THRESHOLDS = Object.freeze({
   maxDataAgeS: 300
 })
 
+// How max_safe_size searches: sizes from minUsd to maxUsd (check_trade's own input range), at most maxChecks sizes,
+// a ladder down by ladderFactor (at most 7 steps from 1,000,000 to 1), then bisection until the first failure is within
+// precision of the last go or the checks run out.
+export const SIZE_SEARCH = Object.freeze({
+  minUsd: 1,
+  maxUsd: 1_000_000,
+  maxChecks: 10,
+  ladderFactor: 10,
+  precision: 1.05
+})
+
+// Which check stops the search, named by the reason code of the first failing size.
+export const LIMITING_CHECKS = Object.freeze({
+  costly: 'price_gap',
+  quote_far_from_market: 'price_gap',
+  size_too_large_for_pool: 'pool_share',
+  thin_pool: 'pool_depth',
+  pool_inactive: 'pool_activity',
+  no_route: 'route',
+  honeypot: 'token',
+  mint_paused: 'mint',
+  stale_data: 'data_age'
+})
+
+// Failures that do not depend on the size: when only these fail, no smaller size is tried.
+const SIZE_INDEPENDENT = new Set(['thin_pool', 'pool_inactive', 'honeypot', 'mint_paused', 'stale_data'])
+
 // Every answer carries the shared CoinGecko attribution (apps/solana-premium-desk/lib/coingecko.mjs), worded and
 // linked as the CoinGecko attribution guide asks, so a client can show it next to the numbers.
 export { ATTRIBUTION }
@@ -189,8 +216,15 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
   // The keyless public plan is paced at about 2 s a call, so a full check needs a longer default deadline.
   const configuredTimeout = Number(env?.GUARD_CHECK_TIMEOUT_MS)
   const checkTimeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : (!replay && planFromEnv(env).name === 'public' ? 45_000 : 20_000)
+  // max_safe_size fetches the CoinGecko data once and then one Jupiter quote per size, so it gets one check's deadline
+  // plus time for the extra quotes.
+  const configuredSizeTimeout = Number(env?.GUARD_SIZE_TIMEOUT_MS)
+  const sizeTimeoutMs = Number.isFinite(configuredSizeTimeout) && configuredSizeTimeout > 0 ? configuredSizeTimeout : checkTimeoutMs + 10_000
 
-  async function runCheckTrade({ token = null, side = null, size_usd: sizeUsd = null, wallet = null } = {}, expired = () => false, capture = () => {}, signal, via = null) {
+  // providers: the CoinGecko client, the Solana reader and the ledger this check uses. max_safe_size passes a set that
+  // shares one fetch of the size-independent data across all its sizes and writes no ledger row per size.
+  async function runCheckTrade({ token = null, side = null, size_usd: sizeUsd = null, wallet = null } = {}, expired = () => false, capture = () => {}, signal, via = null, providers = { cg, solana, ledger }) {
+    const { cg: cgClient, solana: solanaReader, ledger: checkLedger } = providers
     const checkedAtMs = now()
     const checkedAt = new Date(checkedAtMs).toISOString()
     const output = {
@@ -228,9 +262,9 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
         output.answer = output.answer.replace(/\.$/, '') + ` (replay of data recorded ${replayAt})`
       }
       if (expired()) return output
-      if (ledger?.append) {
+      if (checkLedger?.append) {
         try {
-          const ledgerResult = await ledger.append({
+          const ledgerResult = await checkLedger.append({
             at: output.checked_at,
             input: { token, side, size_usd: sizeUsd, wallet_given: wallet != null },
             verdict: output.verdict,
@@ -266,15 +300,15 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
       return finish()
     }
 
-    const mintCallMade = typeof solana?.mints === 'function'
+    const mintCallMade = typeof solanaReader?.mints === 'function'
     const mintPromise = mintCallMade
-      ? Promise.resolve().then(() => solana.mints([token], { signal })).then((value) => ({ ok: true, value })).catch(() => ({ ok: false, value: null }))
+      ? Promise.resolve().then(() => solanaReader.mints([token], { signal })).then((value) => ({ ok: true, value })).catch(() => ({ ok: false, value: null }))
       : Promise.resolve({ ok: false, value: null })
     const failedCall = (error) => ({ ok: false, error: String(error?.message || error) })
     const [dataResult, infoResult, poolsResult, mintCall] = await Promise.all([
-      Promise.resolve().then(() => tokenData(cg, token, { signal })).catch(failedCall),
-      Promise.resolve().then(() => tokenInfo(cg, token, { signal })).catch(failedCall),
-      Promise.resolve().then(() => tokenPools(cg, token, 1, { signal })).catch(failedCall),
+      Promise.resolve().then(() => tokenData(cgClient, token, { signal })).catch(failedCall),
+      Promise.resolve().then(() => tokenInfo(cgClient, token, { signal })).catch(failedCall),
+      Promise.resolve().then(() => tokenPools(cgClient, token, 1, { signal })).catch(failedCall),
       mintPromise
     ])
     const tokenEndpoint = `/networks/solana/tokens/${encodeURIComponent(token)}`
@@ -569,5 +603,237 @@ export function createGuard({ cg, jupiter, solana, ledger, now = Date.now, thres
     return response
   }
 
-  return { checkTrade }
+  // A search over the size-independent data (CoinGecko token, info and pools, the mint on chain) fetches each once;
+  // only the Jupiter quote differs between sizes. A failed fetch is shared too, so every size sees the same failure.
+  function sharedProviders() {
+    const cache = new Map()
+    const once = (key, fetchOnce) => {
+      if (!cache.has(key)) cache.set(key, Promise.resolve().then(fetchOnce))
+      return cache.get(key)
+    }
+    return {
+      cg: {
+        plan: cg?.plan,
+        onchain: (p, options) => once('onchain ' + p, () => cg.onchain(p, options)),
+        coins: (p, options) => once('coins ' + p, () => cg.coins(p, options))
+      },
+      solana: typeof solana?.mints === 'function'
+        ? { mints: (list, options) => once('mints ' + list.join(','), () => solana.mints(list, options)) }
+        : solana,
+      ledger: null
+    }
+  }
+
+  // The largest size_usd at which check_trade answers go for this token and side, found with check_trade's own code
+  // (runCheckTrade) at every size tried: a ladder down from the pool cap, then bisection between the last go and the
+  // first failure. Any unknown on the way, or the deadline, ends the search with no number.
+  function maxSafeSize(input = {}, { via = null } = {}) {
+    const token = input?.token ?? null
+    const side = input?.side ?? null
+    const checkedAt = new Date(now()).toISOString()
+    const controller = new AbortController()
+    let expired = false
+    let timer
+    const tried = []
+    const results = []
+    const providers = sharedProviders()
+
+    const base = () => ({
+      answer: null,
+      mode: replay ? 'replay' : 'live',
+      outcome: 'unknown',
+      max_go_usd: null,
+      limiting_check: null,
+      first_fail: null,
+      reasons: [],
+      token: emptyToken(token),
+      side,
+      market: emptyMarket(),
+      pool: emptyPool(),
+      tried,
+      thresholds: limits,
+      search: SIZE_SEARCH,
+      data_time: null,
+      data_age_s: null,
+      checked_at: checkedAt,
+      sources: [],
+      attribution: ATTRIBUTION
+    })
+
+    const summarize = (output) => {
+      const timed = results.map((item) => ({ value: item.data_time, time: typeof item.data_time === 'string' ? Date.parse(item.data_time) : NaN }))
+      if (timed.length && timed.every((item) => Number.isFinite(item.time))) {
+        output.data_time = timed.sort((a, b) => a.time - b.time)[0].value
+        output.data_age_s = round3(Math.max(0, (now() - Date.parse(output.data_time)) / 1000))
+      }
+      const seen = new Set()
+      for (const item of results) {
+        for (const source of item.sources || []) {
+          const key = `${source.name}|${source.endpoint}|${source.fetched_at}|${source.ok}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          output.sources.push({ ...source })
+        }
+      }
+      const described = results.find((item) => item.token?.symbol || item.token?.decimals != null)
+      if (described) output.token = { ...described.token }
+      const priced = results.find((item) => item.market?.price_usd != null)
+      if (priced) output.market = { ...priced.market, data_time: output.data_time }
+      const pooled = results.find((item) => item.pool?.address)
+      if (pooled) output.pool = { ...pooled.pool }
+      return output
+    }
+
+    const unknownAnswer = (output, stoppedAt) => {
+      output.outcome = 'unknown'
+      output.max_go_usd = null
+      output.reasons = stoppedAt.reasons.map((item) => ({ ...item }))
+      output.first_fail = { size_usd: stoppedAt.size_usd, verdict: 'unknown', answer: stoppedAt.answer }
+      const why = String(stoppedAt.answer || '').replace(/^Unknown: /, '').replace(/\.$/, '')
+      output.answer = `Unknown: no size is given because ${lowerFirst(why) || 'a required check could not be completed'}.`
+      return output
+    }
+
+    const run = async (size) => {
+      const result = await runCheckTrade({ token, side, size_usd: size }, () => expired, () => {}, controller.signal, via, providers)
+      if (expired) return null
+      results.push(result)
+      tried.push({ size_usd: size, verdict: result.verdict, gap_pct: result.quote?.gap_pct ?? null, code: mainReason(result.reasons, result.verdict)?.code ?? null })
+      return result
+    }
+
+    async function search() {
+      const output = base()
+      const { minUsd, maxUsd, maxChecks, ladderFactor, precision } = SIZE_SEARCH
+      const invalid = invalidInput({ token, side, size_usd: minUsd })
+      // Bad input and USDC itself: one check at the minimum says why, with no provider call.
+      if (invalid || token === USDC) {
+        const result = await run(minUsd)
+        return result ? unknownAnswer(summarize(output), result) : null
+      }
+
+      // Start at the pool cap: above maxSizeShareOfPool of the deepest dollar pool check_trade always blocks.
+      let cap = maxUsd
+      try {
+        const pools = await tokenPools(providers.cg, token, 1, { signal: controller.signal })
+        if (pools?.ok) {
+          const deepest = poolRowsImpl(pools.body, token).filter((row) => row.dollar_pool)[0] || null
+          const liquidity = numberOrNull(deepest?.liquidity_usd)
+          cap = liquidity != null && liquidity > 0 ? Math.min(maxUsd, Math.floor(limits.maxSizeShareOfPool * liquidity)) : minUsd
+        }
+      } catch {}
+      if (expired) return null
+      cap = Math.max(minUsd, cap)
+
+      let lo = null
+      let hi = null
+      let capReached = false
+      for (let size = cap; ; size = Math.max(minUsd, Math.floor(size / ladderFactor))) {
+        const result = await run(size)
+        if (!result) return null
+        if (result.verdict === 'unknown') return unknownAnswer(summarize(output), result)
+        if (result.verdict === 'go') { lo = result; break }
+        hi = result
+        // A pool too thin or idle, a honeypot, a paused mint or stale data fails every size alike: no smaller size can go.
+        const failing = result.reasons.filter((item) => item.severity === 'block' || item.severity === 'no_go')
+        if (failing.length && failing.every((item) => SIZE_INDEPENDENT.has(item.code))) break
+        if (size === minUsd) break
+      }
+      // A go at the pool cap: one size above it shows which check stops the next dollar.
+      if (lo && !hi && lo.size_usd < maxUsd && tried.length < maxChecks) {
+        const result = await run(lo.size_usd + 1)
+        if (!result) return null
+        if (result.verdict === 'unknown') return unknownAnswer(summarize(output), result)
+        // The check picks its pool the same way, so this go should not happen; if the pool data differs it can. Then
+        // the search stops at the cap it set itself and says so, instead of calling the cap the largest size.
+        if (result.verdict === 'go') { lo = result; capReached = true } else hi = result
+      }
+      while (lo && hi && tried.length < maxChecks && hi.size_usd / lo.size_usd > precision && hi.size_usd - lo.size_usd > 1) {
+        const mid = Math.floor(Math.sqrt(lo.size_usd * hi.size_usd))
+        if (mid <= lo.size_usd || mid >= hi.size_usd) break
+        const result = await run(mid)
+        if (!result) return null
+        if (result.verdict === 'unknown') return unknownAnswer(summarize(output), result)
+        if (result.verdict === 'go') lo = result
+        else hi = result
+      }
+
+      summarize(output)
+      const failMain = hi ? mainReason(hi.reasons, hi.verdict) : null
+      output.limiting_check = hi ? (Object.hasOwn(LIMITING_CHECKS, failMain?.code ?? '') ? LIMITING_CHECKS[failMain.code] : 'other') : capReached ? 'cap' : 'size_limit'
+      output.first_fail = hi ? { size_usd: hi.size_usd, verdict: hi.verdict, answer: hi.answer } : null
+      output.reasons = hi ? hi.reasons.map((item) => ({ ...item })) : lo.reasons.map((item) => ({ ...item }))
+      const because = failMain ? lowerFirst(failMain.text.replace(/\.$/, '')) : ''
+      if (!lo) {
+        output.outcome = 'none'
+        output.answer = hi.size_usd === SIZE_SEARCH.minUsd
+          ? `None: no safe size; even a ${answerDollars(hi.size_usd)} ${side} answers ${hi.verdict} because ${because}.`
+          : `None: no safe size; a ${answerDollars(hi.size_usd)} ${side} answers ${hi.verdict} because ${because}, and that check does not depend on size.`
+        return output
+      }
+      output.outcome = 'found'
+      output.max_go_usd = lo.size_usd
+      const warnings = lo.reasons.filter((item) => item.severity === 'warn')
+      const warned = warnings.length ? ` (with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}: ${warnings.map((item) => WARNING_LABELS[item.code] || lowerFirst(item.text.replace(/\.$/, ''))).join('; ')})` : ''
+      const recheck = ' This is not a go to send: check your exact size with check_trade before sending.'
+      const found = `Found: ${answerDollars(lo.size_usd)} is the largest ${side} found to answer go${warned}`
+      output.answer = hi
+        ? `${found}; at ${answerDollars(hi.size_usd)} it answers ${hi.verdict} because ${because}.${recheck}`
+        : capReached
+          ? `${found}; the search stopped at its cap of 2% of the deepest dollar pool it read, so larger sizes were not tried.${recheck}`
+          : `${found}, and it is the largest size check_trade accepts.${recheck}`
+      return output
+    }
+
+    const deadline = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        expired = true
+        controller.abort()
+        const output = summarize(base())
+        output.reasons = [reason('check_timeout', 'unknown', 'The size search exceeded its deadline.')]
+        output.answer = 'Unknown: no size is given because the size search exceeded its deadline.'
+        resolve(output)
+      }, sizeTimeoutMs)
+    })
+    const execution = search().catch(() => {
+      console.error('trade guard size search failed')
+      const output = summarize(base())
+      output.reasons = [reason('internal_error', 'unknown', 'The guard hit an internal error.')]
+      output.answer = 'Unknown: no size is given because the guard hit an internal error.'
+      return output
+    })
+    const response = Promise.race([execution.then((output) => output || new Promise(() => {})), deadline])
+      .then(async (output) => {
+        clearTimeout(timer)
+        if (replayAt && typeof output.answer === 'string') output.answer = output.answer.replace(/\.$/, '') + ` (replay of data recorded ${replayAt})`
+        if (ledger?.append) {
+          try {
+            const ledgerResult = await ledger.append({
+              at: output.checked_at,
+              tool: 'max_safe_size',
+              input: { token, side, size_usd: null, wallet_given: false },
+              outcome: output.outcome,
+              max_go_usd: output.max_go_usd,
+              checks: tried.length,
+              reason_codes: output.reasons.map((item) => item.code),
+              gap_pct: null,
+              market_price_usd: output.market.price_usd,
+              exec_price_usd: null,
+              via,
+              data_time: output.data_time,
+              data_age_s: output.data_age_s,
+              sources: output.sources
+            })
+            if (ledgerResult?.ledger_error) output.ledger_error = ledgerResult.ledger_error
+          } catch {
+            output.ledger_error = 'ledger_write_failed'
+          }
+        }
+        return output
+      })
+    response.settled = execution.then(() => undefined, () => undefined)
+    return response
+  }
+
+  return { checkTrade, maxSafeSize }
 }

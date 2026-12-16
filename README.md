@@ -12,8 +12,13 @@ live, not stored). *or try $1,000* answers `Go` on the same token.
 ![One-click demo: a $1,000,000 NVDAx buy is Blocked, with what the order would get at market](docs/screenshots/ward-demo-blocked.jpg)
 
 - Live: https://agentward.trade/
-- MCP (streamable HTTP): https://agentward.trade/mcp, one tool: `check_trade(token, side, size_usd, wallet?)`
-- HTTP: `https://agentward.trade/api/check?token=<mint>&side=buy&size_usd=1000`
+- MCP (streamable HTTP): https://agentward.trade/mcp, two read-only tools:
+  - `check_trade(token, side, size_usd, wallet?)`: the verdict for one exact size; send the swap only on `go`
+  - `max_safe_size(token, side)`: the largest size at which `check_trade` answers `go`, found by up to 10 checks; it
+    answers an outcome (`found`, `none` or `unknown`), never a verdict, so check the exact size before sending
+- HTTP: `https://agentward.trade/api/check?token=<mint>&side=buy&size_usd=1000` and
+  `https://agentward.trade/api/max-size?token=<mint>&side=buy`
+- Docs: https://agentward.trade/docs
 
 ```json
 { "mcpServers": { "agent-ward": { "url": "https://agentward.trade/mcp" } } }
@@ -38,6 +43,9 @@ Without a key the public CoinGecko plan allows about two checks a minute (the th
 
 Stdio MCP: `node apps/solana-trade-guard/mcp-stdio.mjs`.
 
+`token` is a Solana mint address, not a ticker: the `id` field of
+`https://lite-api.jup.ag/tokens/v2/search?query=SYMBOL`, or the token's CoinGecko or GeckoTerminal page, gives it.
+
 ### Listings
 
 - Official MCP Registry: `io.github.Coconatrm/agent-ward`
@@ -61,6 +69,9 @@ guard answers; the agent sends the swap only on `go`.
 | `block` | the quote is more than 3% worse than the market price; the deepest dollar pool holds under $10,000; the order is more than 2% of that pool; the pool had no trade in 24 hours; Jupiter has no route; the token is flagged as a honeypot; the mint is paused |
 | `no_go` | the quote is 1% to 3% worse than the market price; or, with a wallet, the dry run of the swap fails (the cause is named) |
 | `go` | none of the above, with every required number present; a `go` that carries warnings says "Go, with N warnings" and names them |
+
+`max_safe_size` applies the same rule at each size it tries: it steps down from 2% of the deepest dollar pool, then
+bisects between the last `go` and the first failure. Any `unknown` on the way gives no number.
 
 ## How CoinGecko API is used
 
@@ -100,7 +111,8 @@ The full description, the MCP tool, the dry run and the stated limits are in
 
 ## Layout
 
-- `apps/solana-trade-guard/` the guard: HTTP server, MCP endpoint (`/mcp`) and stdio MCP server
+- `apps/solana-trade-guard/` the guard: HTTP server, MCP endpoint (`/mcp`), stdio MCP server, and the npm stdio
+  bridge `@agentward/mcp` (`npm/`)
 - `apps/solana-common/` Jupiter client, limits and asset versioning shared with our other Solana app
 - `apps/solana-premium-desk/lib/` three shared modules the guard uses (CoinGecko client, mint read, pool pick)
 

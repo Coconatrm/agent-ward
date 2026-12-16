@@ -19,16 +19,24 @@ export function savedFromRow(row) {
   return Number.isFinite(saved) && saved >= 1 ? saved : 0
 }
 
+// Which tool wrote the row. Rows written before max_safe_size existed carry no tool and are check_trade rows.
+export const TOOLS = Object.freeze(['check_trade', 'max_safe_size'])
+// A size search answers an outcome, never a verdict: its rows carry outcome and verdict null.
+export const SEARCH_OUTCOMES = Object.freeze(['found', 'none', 'unknown'])
+
 function ledgerEntry(entry, at) {
+  const search = entry?.tool === 'max_safe_size'
   return {
     at,
+    tool: search ? 'max_safe_size' : 'check_trade',
+    ...(search ? { outcome: SEARCH_OUTCOMES.includes(entry?.outcome) ? entry.outcome : 'unknown', max_go_usd: typeof entry?.max_go_usd === 'number' ? entry.max_go_usd : null, checks: Number.isInteger(entry?.checks) ? entry.checks : null } : {}),
     input: {
       token: entry?.input?.token ?? null,
       side: entry?.input?.side ?? null,
       size_usd: entry?.input?.size_usd ?? null,
       wallet_given: entry?.input?.wallet_given === true
     },
-    verdict: entry?.verdict ?? 'unknown',
+    verdict: search ? null : entry?.verdict ?? 'unknown',
     reason_codes: Array.isArray(entry?.reason_codes) ? entry.reason_codes : [],
     gap_pct: entry?.gap_pct ?? null,
     market_price_usd: entry?.market_price_usd ?? null,
@@ -83,7 +91,7 @@ export function createLedger({ dir, now = Date.now, env = process.env } = {}) {
     async summary() {
       const at = now()
       if (summaryCache && at - summaryCache.at < 60_000) return summaryCache.value
-      const empty = () => ({ checks: 0, blocked: 0, saved_usd: 0 })
+      const empty = () => ({ checks: 0, blocked: 0, saved_usd: 0, size_searches: 0 })
       const out = { agents: empty(), page: empty(), unattributed: empty(), since: null, updated_at: new Date(at).toISOString() }
       let files = []
       try { files = (await readdir(dir)).filter((name) => /^ledger-\d{4}-\d\d-\d\d\.jsonl$/.test(name)).sort() } catch (error) { if (error?.code !== 'ENOENT') throw error }
@@ -95,6 +103,12 @@ export function createLedger({ dir, now = Date.now, env = process.env } = {}) {
           let row
           try { row = JSON.parse(line) } catch { continue }
           const bucket = row.via === 'page' ? out.page : (row.via === 'mcp' || row.via === 'http') ? out.agents : out.unattributed
+          if (row.tool === 'max_safe_size') {
+            // A size search is several checks run as one; it is counted on its own, never as a check or a block.
+            bucket.size_searches++
+            if (row.via && typeof row.at === 'string' && (!out.since || row.at < out.since)) out.since = row.at
+            continue
+          }
           bucket.checks++
           if (row.verdict === 'block') bucket.blocked++
           bucket.saved_usd += savedFromRow(row)

@@ -12,7 +12,7 @@ const check = (label, cond, detail) => {
   failed++; const line = '  FAIL ' + label + (detail ? ': ' + detail : ''); failures.push(line); console.log(line)
 }
 
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+const CSP = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 let guardCalls = 0
 const server = createGuardServer({
   env: { GUARD_RATE_PER_MIN: '2' },
@@ -63,7 +63,7 @@ try {
   check('HEAD / has the same status and headers with no body', headResponse.status === 200 && headResponse.headers.get('content-type') === 'text/html; charset=utf-8' && headResponse.headers.get('content-security-policy') === CSP && await headResponse.text() === '')
 
   console.log('browser source safety')
-  const scriptBodies = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((match) => match[1].trim())
+  const scriptBodies = [...html.matchAll(/<script(?![^>]*application\/ld\+json)(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((match) => match[1].trim())
   check('HTML has no inline script content', scriptBodies.every((text) => text === ''))
   check('HTML has no style attribute', !/\sstyle\s*=/i.test(html))
   const links = [...html.matchAll(/\s(?:src|href)="([^"]+)"/gi)].map((match) => match[1])

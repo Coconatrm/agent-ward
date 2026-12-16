@@ -3,8 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRuntime, guardModeFromEnv } from './lib/build.mjs'
-import { createMcpHandler, errorResponse } from './lib/mcp.mjs'
-import { llmsTxt, mcpPageHtml, serverCard } from './lib/agent-docs.mjs'
+import { createMcpHandler, errorResponse, TOOL_COST, toolArgumentsProblem, toolCallCost } from './lib/mcp.mjs'
+import { docsPageHtml, llmsTxt, mcpPageHtml, robotsTxt, serverCard, sitemapXml } from './lib/agent-docs.mjs'
 import { clientKey, createGate, createRateLimiter } from '../solana-common/lib/limits.mjs'
 import { versionAssetUrls } from '../solana-common/lib/asset-version.mjs'
 
@@ -12,7 +12,9 @@ import { versionAssetUrls } from '../solana-common/lib/asset-version.mjs'
 const HARDENING = Object.freeze({ 'strict-transport-security': 'max-age=31536000', 'cross-origin-opener-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()' })
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const BODY_LIMIT = 64 * 1024
-const STATIC_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+// Cloudflare Web Analytics: Cloudflare injects its beacon into every page it proxies (owner's dashboard setting). The
+// beacon is allowed by name, its script host and its report host only; nothing else outside the site may run or connect.
+const STATIC_CSP = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 const STATIC_ASSETS = Object.freeze({
   // The page names its script and stylesheet with a content hash, so no cache can pair new HTML with old assets.
   index: Object.freeze({ body: Buffer.from(versionAssetUrls(fs.readFileSync(path.join(HERE, 'public', 'index.html'), 'utf8'), {
@@ -26,6 +28,13 @@ const STATIC_ASSETS = Object.freeze({
   saved: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'saved.js')), type: 'text/javascript; charset=utf-8' }),
   theme: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'theme.js')), type: 'text/javascript; charset=utf-8' }),
   favicon: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'favicon.svg')), type: 'image/svg+xml' }),
+  docs: Object.freeze({ body: Buffer.from(docsPageHtml()), type: 'text/html; charset=utf-8' }),
+  robots: Object.freeze({ body: Buffer.from(robotsTxt()), type: 'text/plain; charset=utf-8' }),
+  sitemap: Object.freeze({ body: Buffer.from(sitemapXml()), type: 'application/xml; charset=utf-8' }),
+  // Google Search Console ownership check: the file Google issued, served byte for byte (owner 16.12).
+  googleVerification: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'google5b2be7fbcfc4ebc7.html')), type: 'text/html; charset=utf-8' }),
+  // Bing Webmaster Tools ownership check: the file Bing issued, served byte for byte (owner 16.12).
+  bingVerification: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'BingSiteAuth.xml')), type: 'application/xml; charset=utf-8' }),
   ogImage: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'og.jpg')), type: 'image/jpeg' }),
   martianMono: Object.freeze({ body: fs.readFileSync(path.join(HERE, 'public', 'fonts', 'martian-mono-latin.woff2')), type: 'font/woff2' })
 })
@@ -39,6 +48,12 @@ const STATIC_ROUTES = Object.freeze({
   '/favicon.svg': STATIC_ASSETS.favicon,
   '/favicon.ico': STATIC_ASSETS.favicon,
   '/og.jpg': STATIC_ASSETS.ogImage,
+  '/docs': STATIC_ASSETS.docs,
+  '/docs/': STATIC_ASSETS.docs,
+  '/robots.txt': STATIC_ASSETS.robots,
+  '/google5b2be7fbcfc4ebc7.html': STATIC_ASSETS.googleVerification,
+  '/BingSiteAuth.xml': STATIC_ASSETS.bingVerification,
+  '/sitemap.xml': STATIC_ASSETS.sitemap,
   '/fonts/martian-mono-latin.woff2': STATIC_ASSETS.martianMono
 })
 
@@ -97,7 +112,10 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
   const runtime = createRuntime({ env, mode, here: HERE, fixturesDir, fetchImpl, now })
   const { cg, recordedAt } = runtime
   const guard = providedGuard || runtime.guard
-  const mcpFor = (via) => createMcpHandler({ guard: { checkTrade: (input) => guard.checkTrade(input, { via }) } })
+  const mcpFor = (via) => createMcpHandler({ guard: {
+    checkTrade: (input) => guard.checkTrade(input, { via }),
+    ...(typeof guard.maxSafeSize === 'function' ? { maxSafeSize: (input) => guard.maxSafeSize(input, { via }) } : {})
+  } })
   const handleMcp = mcpFor('mcp')
   // The site's own demo recordings call MCP too; marked as the page, they are kept out of the agents' count.
   const handleMcpPage = mcpFor('page')
@@ -105,10 +123,11 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
   const maxValue = Number(env.GUARD_MAX_CONCURRENT)
   const limiter = createRateLimiter({ perMinute: Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 30, now })
   const gate = createGate({ max: Number.isInteger(maxValue) && maxValue > 0 ? maxValue : 4 })
-  const checkTrade = (input, via) => {
+  // Both tools run through here: a throw or a rejection becomes an unknown answer, never a 500 with a stack.
+  const runTool = (tool, input, via) => {
     let task
     try {
-      task = guard.checkTrade(input, { via })
+      task = tool === 'max_safe_size' ? guard.maxSafeSize(input, { via }) : guard.checkTrade(input, { via })
     } catch {
       console.error('trade guard check failed')
       return Promise.resolve({
@@ -138,16 +157,16 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
       if ((req.method === 'GET' || req.method === 'HEAD') && Object.hasOwn(STATIC_ROUTES, url.pathname)) {
         return sendStatic(req, res, STATIC_ROUTES[url.pathname])
       }
-      const limited = () => {
-        const taken = limiter.take(clientKey(req))
+      const limited = (cost = 1) => {
+        const taken = limiter.take(clientKey(req), cost)
         if (taken.ok) return false
         send(res, 429, unknown('rate_limited', `Unknown: too many checks from this client; retry in ${taken.retry_after_s} seconds.`), { 'retry-after': String(taken.retry_after_s) })
         return true
       }
       // The site's own page marks its requests, so its demo clicks are counted apart from agents (/api/stats).
       const via = req.headers['x-agent-ward-client'] === 'page' ? 'page' : 'http'
-      const gatedCheck = async (input) => {
-        const result = await gate.run(() => checkTrade(input, via))
+      const gatedCheck = async (input, tool = 'check_trade') => {
+        const result = await gate.run(() => runTool(tool, input, via))
         return result?.busy === true ? null : result
       }
       if (req.method === 'GET' && url.pathname === '/api/stats') {
@@ -168,6 +187,14 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
           size_usd: size,
           wallet: url.searchParams.get('wallet') || null
         })
+        if (!result) return send(res, 503, unknown('busy', 'Unknown: the guard is busy; retry shortly.'))
+        return send(res, 200, result)
+      }
+      if (req.method === 'GET' && url.pathname === '/api/max-size' && typeof guard.maxSafeSize === 'function') {
+        const input = { token: url.searchParams.get('token'), side: url.searchParams.get('side') }
+        // Input the search refuses runs no quote, so it costs one check, not the search's price.
+        if (limited(toolArgumentsProblem('max_safe_size', input) ? 1 : TOOL_COST.max_safe_size)) return
+        const result = await gatedCheck(input, 'max_safe_size')
         if (!result) return send(res, 503, unknown('busy', 'Unknown: the guard is busy; retry shortly.'))
         return send(res, 200, result)
       }
@@ -200,7 +227,7 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
           }
           const toolCall = toolCallCount > 0
           if (toolCall) {
-            const taken = limiter.take(clientKey(req), toolCallCount)
+            const taken = limiter.take(clientKey(req), toolCallCost(body))
             if (!taken.ok) {
               if (Array.isArray(body)) return send(res, 429, batchErrors(-32000, 'rate limited'), { 'retry-after': String(taken.retry_after_s) })
               return send(res, 200, errorResponse(body?.id, -32000, 'rate limited'))
@@ -231,7 +258,7 @@ export function createGuardServer({ env = process.env, fetchImpl = fetch, fixtur
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': STATIC_CSP, 'x-content-type-options': 'nosniff', ...HARDENING, 'referrer-policy': 'no-referrer' })
         return res.end(req.method === 'HEAD' ? undefined : MCP_HTML)
       }
-      if (url.pathname === '/api/check' || url.pathname === '/api/health' || url.pathname === '/api/stats' || url.pathname === '/mcp') {
+      if (url.pathname === '/api/check' || (url.pathname === '/api/max-size' && typeof guard.maxSafeSize === 'function') || url.pathname === '/api/health' || url.pathname === '/api/stats' || url.pathname === '/mcp') {
         return send(res, 405, unknown('method_not_allowed', 'Unknown: request method is not allowed.'))
       }
       if (wantsHtml(req, url.pathname)) {

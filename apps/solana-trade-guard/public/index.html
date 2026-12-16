@@ -12,19 +12,21 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Agent Ward">
   <meta property="og:title" content="Agent Ward: a pre-trade check for AI agents on Solana">
-  <meta property="og:description" content="Let an agent buy $1,000,000 of NVDAx and watch the guard answer Blocked, with what the trade would have cost. One MCP tool, check_trade.">
+  <meta property="og:description" content="Let an agent buy $1,000,000 of NVDAx and watch the guard answer Blocked, with what the trade would have cost. MCP tools check_trade and max_safe_size.">
   <meta property="og:url" content="https://agentward.trade/">
   <meta property="og:image" content="https://agentward.trade/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Agent Ward: a pre-trade check for AI agents on Solana">
-  <meta name="twitter:description" content="One MCP tool compares the Jupiter quote with the CoinGecko market price, the pool and the mint before an agent swaps.">
+  <meta name="twitter:description" content="An MCP tool compares the Jupiter quote with the CoinGecko market price, the pool and the mint before an agent swaps.">
   <meta name="twitter:image" content="https://agentward.trade/og.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://agentward.trade/#app","name":"Agent Ward","url":"https://agentward.trade/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (MCP or HTTP client)","description":"A read-only pre-trade check for AI agents on Solana. Before a swap it compares the Jupiter quote for the exact size with the CoinGecko market price, the deepest dollar pool and the token mint, and answers go, no_go, block or unknown with the reasons.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"softwareHelp":"https://agentward.trade/docs","codeRepository":"https://github.com/Coconatrm/agent-ward","image":"https://agentward.trade/og.jpg"},{"@type":"WebAPI","@id":"https://agentward.trade/#api","name":"Agent Ward MCP and HTTP API","url":"https://agentward.trade/mcp","documentation":"https://agentward.trade/docs","isAccessibleForFree":true,"provider":{"@id":"https://agentward.trade/#app"}}]}</script>
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="hero">
     <nav class="site-nav" aria-label="Product navigation">
+      <a href="/docs">Docs</a>
       <a href="/mcp">MCP server</a>
       <a href="https://premiumdesk.xyz/" target="_blank" rel="noopener">Premium Desk <span class="arrow" aria-hidden="true">↗</span></a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Change colour theme">Theme</button>
@@ -38,7 +40,7 @@
         <code id="mcp-endpoint">https://agentward.trade/mcp</code>
         <button class="mcp-strip-copy" type="button" data-copy="mcp-endpoint">Copy</button>
         <span class="mcp-strip-meta">Streamable HTTP · no key · read-only</span>
-        <a class="mcp-strip-docs" href="/mcp">Docs <span aria-hidden="true">→</span></a>
+        <a class="mcp-strip-docs" href="/docs">Docs <span aria-hidden="true">→</span></a>
       </div>
       <p id="ward-stats" class="ward-stats" aria-live="polite" hidden></p>
     </div>
@@ -168,7 +170,7 @@
       <div class="section-heading">
         <p class="kicker">Three steps</p>
         <h2 id="connect-title">Connect your agent</h2>
-        <p class="muted">Full reference: the tool schema, the four verdicts, <a href="/llms.txt">llms.txt</a> for models and the <a href="/.well-known/mcp/server-card.json">server card</a> for machines, on <a href="/mcp">agentward.trade/mcp</a>. Listed in the official MCP Registry as <code>io.github.Coconatrm/agent-ward</code>.</p>
+        <p class="muted">Full reference: the tool schema, the four verdicts, <a href="/llms.txt">llms.txt</a> for models and the <a href="/.well-known/mcp/server-card.json">server card</a> for machines, on <a href="/docs">agentward.trade/docs</a>. Listed in the official MCP Registry as <code>io.github.Coconatrm/agent-ward</code>.</p>
       </div>
       <div class="snippet-grid">
         <article class="snippet-card">

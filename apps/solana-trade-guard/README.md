@@ -5,9 +5,10 @@ Public guard: https://agentward.trade/
 **Tells an AI agent, before it swaps on Solana, whether the Jupiter quote matches the CoinGecko market price and the
 pool can take the size.** The guard returns a verdict; the agent sends the swap only on `go`.
 
-An agent calls one tool, `check_trade`, before every swap. The guard fetches the market price from CoinGecko, a real
+An agent calls `check_trade` before every swap, and `max_safe_size` when it needs to know how large a trade can be. The guard fetches the market price from CoinGecko, a real
 Jupiter quote for the exact size, the deepest dollar pool and the token's mint on chain, and answers in one plain
-sentence: `Go`, `No go`, `Blocked` or `Unknown`. It never signs and never sends a transaction.
+sentence: `Go`, `No go`, `Blocked` or `Unknown`. `max_safe_size` runs the same check at a series of sizes and answers
+with the largest one that goes. Neither tool signs or sends a transaction.
 
 It is not a due-diligence memo or a risk score. It answers one question at the moment of the trade: does the price
 this agent is about to get match the market, and can the pool take the size?
@@ -40,13 +41,14 @@ The public HTTP endpoint is:
 
 ```
 curl "https://agentward.trade/api/check?token=<mint>&side=buy&size_usd=1000"
+curl "https://agentward.trade/api/max-size?token=<mint>&side=buy"
 ```
 
 Health: https://agentward.trade/api/health
 
 - With no key the guard runs **live** on the public CoinGecko (GeckoTerminal) API. That plan allows about two full
   checks a minute: one check makes three CoinGecko calls, and the third check in a row usually meets a 429 and answers
-  `Unknown` with the reason, never `Go`. With a key a check takes a few seconds. For a quick trial without a key, use
+  `Unknown` with the reason, never `Go`. With a key a check takes about a second. For a quick trial without a key, use
   the live endpoint below or https://agentward.trade/.
 - Live is the default and the only mode for real use. `GUARD_MODE=replay` exists as a test harness: it answers from
   responses you recorded yourself with `scripts/record.mjs` into a local `fixtures/` folder (not part of the
@@ -59,7 +61,8 @@ Node 20.12 or later (`process.loadEnvFile` reads the `.env`; older versions igno
 
 ## Use it from an agent (MCP)
 
-Public Streamable HTTP endpoint: `https://agentward.trade/mcp`.
+Public Streamable HTTP endpoint: `https://agentward.trade/mcp`. Full reference (the tool, verdicts, HTTP API and
+limits): https://agentward.trade/docs; for a model: https://agentward.trade/llms.txt.
 
 Example MCP client configuration:
 
@@ -73,19 +76,23 @@ Example MCP client configuration:
 }
 ```
 
+Stdio from npm, a bridge to the hosted endpoint (package in `npm/`): `npx -y @agentward/mcp`.
+
 For a local run, use `POST http://127.0.0.1:8788/mcp`. Stdio:
 
 ```
 node apps/solana-trade-guard/mcp-stdio.mjs
 ```
 
-One tool:
+Two tools:
 
 | Tool | Input | Output |
 |--|--|--|
 | `check_trade` | `token` (mint), `side` (`buy` or `sell`), `size_usd` (1 to 1,000,000), optional `wallet` | one sentence, then the full result as JSON (also in `structuredContent`, described by the tool's `outputSchema`) |
+| `max_safe_size` | `token` (mint), `side` (`buy` or `sell`) | one sentence, then `max_go_usd`, `limiting_check`, `first_fail`, `tried` and the usual fields as JSON |
 
-The server reports itself as `agent-ward`; the tool is annotated `readOnlyHint: true`, `destructiveHint: false`. The
+Every input and output field carries a description in the schemas `tools/list` returns. The server reports itself as
+`agent-ward`; both tools are annotated `readOnlyHint: true`, `destructiveHint: false`. The
 guard cannot stop a trade by itself: it answers, and the agent honours the answer. The tool description says so: do
 not sign or send the swap unless the verdict is `go`.
 
@@ -94,6 +101,32 @@ the module that talks to Jupiter contains no signing or sending call, and a test
 from USDC, so a buy dry run needs USDC (and SOL for the fee) on that wallet. A failed dry run answers `No go` with the
 cause in plain words: no SOL for the fee (`InvalidAccountForFee`, `InsufficientFundsForFee`), or not enough of the
 token it would pay with (`InstructionError` with `Custom: 1`); any other error is named as Solana returned it.
+
+## The largest safe size
+
+`max_safe_size` answers "how much can I trade?" with check_trade's own code, so the two cannot disagree on the data
+they saw. It starts at 2% of the deepest dollar pool (above that, `check_trade` always blocks), steps down by tens
+until a size answers `go`, then bisects between that size and the first failure, usually to within 5% (fewer checks
+are left for it when the ladder goes far down). It checks at most 10 sizes from $1 to $1,000,000, fetches the CoinGecko data and the mint once for all of them, and asks Jupiter
+for one quote per size. It answers an `outcome`, never a verdict, so a search cannot be read as a go:
+`found` (a size answered `go`), `none` (no size does; do not trade) or `unknown` (no number; retry later). `found` is
+not permission to send. The answer also names:
+
+- `max_go_usd`: the largest size that answered `go`, or `null`;
+- `limiting_check`: what stops the next size (`price_gap`, `pool_share`, `pool_depth`, `pool_activity`, `route`,
+  `token`, `mint`, `data_age`; `size_limit` when $1,000,000 itself goes; `cap` when the search stopped at its own
+  cap without a failure), with the verdict, answer and reasons of that check in `first_fail` and `reasons`;
+- `tried`: every size checked, with its verdict and price gap.
+
+Quotes are taken per size, so a size below `max_go_usd` is not promised to go: the answer starts "Found:", says
+it is not a go to send, and asks for a check at the exact size. `token` is a mint address, not a ticker: Jupiter token search
+(`https://lite-api.jup.ag/tokens/v2/search?query=SYMBOL`, the `id` field) or the token's CoinGecko page gives it.
+
+A failure that does not depend on size (a thin or idle pool, a honeypot, a paused mint, stale data) ends the search at
+once with no number. Any `unknown` on the way, or the deadline (`GUARD_SIZE_TIMEOUT_MS`, default the check deadline
+plus 10 s), answers `unknown` with no number, never a guessed size. Prices move between calls, so an agent still checks
+its exact size with `check_trade` before sending. One search counts as 5 checks toward the per-client rate limit and
+is written to the ledger as one row (`tool: max_safe_size`), counted apart from checks in `/api/stats`.
 
 ## An agent run, recorded
 
@@ -163,13 +196,17 @@ the landing page shows it, linked, right under each result: "Price data by CoinG
 - Public keyless access is rate limited (about two checks a minute). The guard answers `Unknown` rather than guess.
 - Data age in live mode is fetch time, not the provider's own price time (see above).
 - A rejected or expired CoinGecko key makes every answer `Unknown`; `/api/health` does not test the key.
-- Limits use `GUARD_RATE_PER_MIN`, `GUARD_MAX_CONCURRENT` and `GUARD_CHECK_TIMEOUT_MS` (default 20 s with a CoinGecko key, 45 s on the keyless public plan, which is paced at about 2 s a call). Both public services sit behind Cloudflare and a local nginx. The per-client limit uses the client address nginx passes on; `X-Forwarded-For` is honored only when the direct peer is loopback.
+- Limits: 30 checks a minute per client (`GUARD_RATE_PER_MIN`; a `max_safe_size` call counts as 5) and 4 calls at a time
+  across the server (`GUARD_MAX_CONCURRENT`); over them HTTP answers 429 with `Retry-After` or 503, and MCP the
+  JSON-RPC errors `rate limited` or `busy`. A provider that fails or times out makes the answer `Unknown`.
+- Deadlines use `GUARD_CHECK_TIMEOUT_MS` (default 20 s with a CoinGecko key, 45 s on the keyless public plan, which is paced at about 2 s a call). Both public services sit behind Cloudflare and a local nginx. The per-client limit uses the client address nginx passes on; `X-Forwarded-For` is honored only when the direct peer is loopback.
 - It checks a trade; it does not tell an agent what to buy.
 
 ## Tests
 
 ```
 node apps/solana-trade-guard/tests/guard.test.mjs
+node apps/solana-trade-guard/tests/max-size.test.mjs
 ```
 
 The blocking cases are tested one by one (a bad quote, a thin pool, stale data, an unknown token, a provider error,
@@ -180,10 +217,10 @@ returns `Go`. Every test file in `tests/` runs with plain `node`.
 
 ```
 apps/solana-trade-guard/
-  server.mjs          HTTP: /api/check, /api/health, /mcp
+  server.mjs          HTTP: /api/check, /api/max-size, /api/health, /api/stats, /mcp
   mcp-stdio.mjs       MCP over stdio
-  lib/guard.mjs       check_trade and the decision rule
-  lib/mcp.mjs         the MCP tool, shared by both transports
+  lib/guard.mjs       check_trade, the decision rule and the max_safe_size search
+  lib/mcp.mjs         the MCP tools and their schemas, shared by both transports
   lib/build.mjs       live or replay runtime
   lib/replay.mjs      fixture recorder and replayer (secrets scrubbed)
   lib/ledger.mjs      decision ledger

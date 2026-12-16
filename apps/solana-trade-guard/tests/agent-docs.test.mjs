@@ -3,8 +3,9 @@
 // Run: node apps/solana-trade-guard/tests/agent-docs.test.mjs
 
 import { once } from 'node:events'
-import { CHECK_TRADE_TOOL } from '../lib/mcp.mjs'
-import { PARAMS, VERDICTS, llmsTxt, mcpPageHtml, serverCard, SERVER_VERSION } from '../lib/agent-docs.mjs'
+import fs from 'node:fs'
+import { CHECK_TRADE_TOOL, MAX_SAFE_SIZE_TOOL, TOOLS } from '../lib/mcp.mjs'
+import { NPM_PACKAGE, PARAMS, SIZE_OUTCOMES, SIZE_PARAMS, VERDICTS, docsPageHtml, llmsTxt, mcpPageHtml, serverCard, SERVER_VERSION } from '../lib/agent-docs.mjs'
 import { createGuardServer } from '../server.mjs'
 
 let passed = 0, failed = 0
@@ -19,7 +20,13 @@ check('every verdict of the output schema is explained', VERDICTS.map((v) => v.v
 const llms = llmsTxt()
 check('llms.txt starts with a title and a summary line', /^# Agent Ward\n\n> /.test(llms))
 check('llms.txt names every argument and verdict', PARAMS.every((p) => llms.includes('`' + p.name + '`')) && VERDICTS.every((v) => llms.includes('`' + v.verdict + '`')))
+check('the card carries both tools, as tools/list serves them', JSON.stringify(card.tools) === JSON.stringify(TOOLS) && card.tools[1].name === 'max_safe_size')
+check('every max_safe_size argument is documented', SIZE_PARAMS.map((p) => p.name).join() === Object.keys(MAX_SAFE_SIZE_TOOL.inputSchema.properties).join() && SIZE_PARAMS.every((p) => p.description.length > 0))
+check('the card states the limits and the cost of a size search', card.limits.checks_per_minute_per_client === 30 && card.limits.calls_at_a_time === 4 && card.limits.cost_in_checks.max_safe_size > 1 && card.links.http_max_size.includes('/api/max-size'))
+check('llms.txt has a section per tool and the HTTP route', llms.includes('## check_trade') && llms.includes('## max_safe_size') && llms.includes('/api/max-size?token=') && llms.includes('## Limits'))
+check('llms.txt documents every argument of both tools', [...PARAMS, ...SIZE_PARAMS].every((p) => llms.includes(p.description)))
 const html = mcpPageHtml()
+check('the page has a section per tool', html.includes('The tool: check_trade') && html.includes('The tool: max_safe_size'))
 const ld = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)
 let ldOk = false; try { ldOk = JSON.parse(ld[1])['@type'] === 'WebAPI' } catch {}
 check('the page carries valid JSON-LD', ldOk)
@@ -53,6 +60,29 @@ try {
   const mcpSrc = (await import('node:fs')).readFileSync(new URL('../lib/mcp.mjs', import.meta.url), 'utf8')
   const m = /serverInfo:\s*\{[^}]*version:\s*'([^']+)'/.exec(mcpSrc)
   check('serverInfo, the server card and server.json carry one version', m && m[1] === SERVER_VERSION, m && m[1])
+}
+console.log('max_safe_size outcomes are not verdicts')
+{
+  const outcomes = SIZE_OUTCOMES.map((x) => x.outcome)
+  check('every outcome of the search schema is explained', outcomes.join() === MAX_SAFE_SIZE_TOOL.outputSchema.properties.outcome.enum.join())
+  check('found says it is not permission to send', /Not permission to send/.test(SIZE_OUTCOMES[0].action))
+  check('the card carries the outcomes and the rule', JSON.stringify(serverCard().size_outcomes) === JSON.stringify(SIZE_OUTCOMES) && serverCard().rules.some((r) => /found is not permission to send/.test(r)))
+  check('go is check_trade only', /^check_trade only/.test(VERDICTS[0].meaning))
+  const text = llmsTxt()
+  check('llms.txt has the outcomes section', text.includes('## max_safe_size outcomes') && outcomes.every((o) => text.includes('`' + o + '`')))
+  check('no page says every answer carries verdict', [docsPageHtml(), mcpPageHtml()].every((page) => !/Every answer carries/.test(page) && page.includes('<code>outcome</code>')))
+  check('/docs and /mcp show the outcome table', [docsPageHtml(), mcpPageHtml()].every((page) => page.includes('<th>Outcome</th>') && outcomes.every((o) => page.includes(`<code>${o}</code>`))))
+}
+console.log('the npm stdio bridge')
+{
+  const pkg = JSON.parse(fs.readFileSync(new URL('../npm/package.json', import.meta.url), 'utf8'))
+  check('the docs name the package the npm directory publishes', NPM_PACKAGE.name === pkg.name && NPM_PACKAGE.version === pkg.version, pkg.name + '@' + pkg.version)
+  check('the package carries the registry name the card uses', pkg.mcpName === serverCard().name)
+  const npmEntry = serverCard().packages?.[0]
+  check('the server card lists it as an npm stdio package', serverCard().packages.length === 1 && npmEntry.registryType === 'npm' && npmEntry.identifier === pkg.name && npmEntry.version === pkg.version && npmEntry.transport.type === 'stdio')
+  const npx = 'npx -y @agentward/mcp'
+  check('llms.txt gives the npx line', llmsTxt().includes(npx))
+  check('/docs gives the npx line and the mcp.json for it', docsPageHtml().includes(npx) && docsPageHtml().includes('&quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;@agentward/mcp&quot;]'))
 }
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) process.exitCode = 1
