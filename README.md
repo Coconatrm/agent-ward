@@ -19,6 +19,12 @@ live, not stored). *or try $1,000* answers `Go` on the same token.
 { "mcpServers": { "agent-ward": { "url": "https://agentward.trade/mcp" } } }
 ```
 
+Over stdio, from npm ([@agentward/mcp](https://www.npmjs.com/package/@agentward/mcp), a bridge to the same endpoint):
+
+```json
+{ "mcpServers": { "agent-ward": { "command": "npx", "args": ["-y", "@agentward/mcp"] } } }
+```
+
 Run it locally with Node 20.12 or later, no npm install:
 
 ```

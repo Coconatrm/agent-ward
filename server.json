@@ -3,10 +3,34 @@
   "name": "io.github.Coconatrm/agent-ward",
   "title": "Agent Ward",
   "description": "Pre-trade check for Solana swaps: Jupiter quote vs CoinGecko price, pool depth and mint. Read-only.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://agentward.trade",
-  "repository": { "url": "https://github.com/Coconatrm/agent-ward", "source": "github" },
+  "repository": {
+    "url": "https://github.com/Coconatrm/agent-ward",
+    "source": "github"
+  },
   "remotes": [
-    { "type": "streamable-http", "url": "https://agentward.trade/mcp" }
+    {
+      "type": "streamable-http",
+      "url": "https://agentward.trade/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@agentward/mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AGENT_WARD_URL",
+          "description": "Optional: another Agent Ward MCP endpoint (https, or http on localhost). Default https://agentward.trade/mcp.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
   ]
 }
