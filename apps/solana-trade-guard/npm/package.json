@@ -1,6 +1,6 @@
 {
   "name": "@agentward/mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Agent Ward MCP server over stdio: check_trade, a read-only pre-trade check for Solana swaps (Jupiter quote vs CoinGecko price, pool depth, mint).",
   "mcpName": "io.github.Coconatrm/agent-ward",
   "type": "module",
