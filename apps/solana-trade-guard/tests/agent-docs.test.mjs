@@ -81,13 +81,28 @@ console.log('the npm stdio bridge')
   const card = serverCard(), npmEntry = card.packages?.[0], listed = registry.packages?.[0]
   const semver = (v) => String(v).split('.').map(Number)
   const notBehind = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return true }
-  check('the card names the npm version the registry entry lists (the one on npm)', NPM_PACKAGE.version === listed?.version && npmEntry.version === listed?.version, `${NPM_PACKAGE.version} vs ${listed?.version}`)
+  // The registry rejects an entry whose npm version is not published, so this holds the card to what is on npm.
+  // CI does not reach npm; AGENT_WARD_NPM_LIVE=1 asks the npm registry as well.
+  check('the card names the npm version the registry entry lists', NPM_PACKAGE.version === listed?.version && npmEntry.version === listed?.version, `${NPM_PACKAGE.version} vs ${listed?.version}`)
+  if (process.env.AGENT_WARD_NPM_LIVE === '1') {
+    let published = []
+    try {
+      const res = await fetch('https://registry.npmjs.org/' + NPM_PACKAGE.name.replace('/', '%2f'), { signal: AbortSignal.timeout(15000) })
+      if (res.ok) published = Object.keys((await res.json()).versions || {})
+    } catch {}
+    check('npm has the version the card names (live)', published.includes(NPM_PACKAGE.version), `${NPM_PACKAGE.version} not in [${published.join(', ')}]`)
+  }
   check('npm/package.json is that version or the next release, never behind', NPM_PACKAGE.name === pkg.name && notBehind(pkg.version, NPM_PACKAGE.version), pkg.name + '@' + pkg.version)
   check('the registry entry and the card agree on name, version, remote and package', registry.name === card.name && registry.version === SERVER_VERSION && registry.remotes?.[0]?.url === card.remotes[0].url && listed?.identifier === pkg.name && listed?.registryType === 'npm' && listed?.transport?.type === 'stdio')
-  // In the public repo the registry reads the root server.json: it must be this file.
-  const root = new URL('../../../server.json', import.meta.url)
-  let rootEntry = null; try { rootEntry = JSON.parse(fs.readFileSync(root, 'utf8')) } catch {}
-  if (rootEntry?.name === registry.name) check('the root server.json is the registry entry kept here', JSON.stringify(rootEntry) === JSON.stringify(registry))
+  // In the public repo publish-mcp.yml sends the root server.json to the registry: there it must be this file.
+  // That workflow marks the public layout; a missing or unreadable root server.json there fails, it is not skipped.
+  const repoRoot = new URL('../../../', import.meta.url)
+  const publicLayout = fs.existsSync(new URL('.github/workflows/publish-mcp.yml', repoRoot))
+  let rootEntry = null, rootProblem = 'missing'
+  try { rootEntry = JSON.parse(fs.readFileSync(new URL('server.json', repoRoot), 'utf8')); rootProblem = null } catch (err) { rootProblem = err.code === 'ENOENT' ? 'missing' : 'unreadable: ' + err.message }
+  if (publicLayout || rootEntry?.name === registry.name) {
+    check('the root server.json is the registry entry kept here', !rootProblem && JSON.stringify(rootEntry) === JSON.stringify(registry), rootProblem || `${rootEntry?.name}@${rootEntry?.version}`)
+  }
   check('the package carries the registry name the card uses', pkg.mcpName === card.name)
   check('the server card lists it as an npm stdio package', card.packages.length === 1 && npmEntry.registryType === 'npm' && npmEntry.identifier === pkg.name && npmEntry.transport.type === 'stdio')
   const npx = 'npx -y @agentward/mcp'
