@@ -37,4 +37,4 @@ jobs:
       - name: Show the tarball
         run: npm pack --dry-run
       - name: Publish
-        run: npm publish --provenance --access public
+        run: npm publish --provenance --access public --loglevel verbose
