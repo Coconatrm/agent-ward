@@ -11,8 +11,9 @@ export const GLAMA_URL = 'https://glama.ai/mcp/servers/Coconatrm/agent-ward'
 // The hosted defaults (server.mjs): GUARD_RATE_PER_MIN and GUARD_MAX_CONCURRENT are not set on the public service.
 export const LIMITS = Object.freeze({ per_client_per_minute: 30, concurrent_checks: 4, body_bytes: 64 * 1024 })
 export const SERVER_VERSION = '1.3.0'
-// The npm stdio bridge to this endpoint (apps/solana-trade-guard/npm); the version is the one published on npm.
-export const NPM_PACKAGE = Object.freeze({ name: '@agentward/mcp', version: '1.0.1', url: 'https://www.npmjs.com/package/@agentward/mcp' })
+// The npm stdio bridge to this endpoint (apps/solana-trade-guard/npm). version is the one published on npm and in the
+// MCP Registry entry (registry-server.json); npm/package.json may be ahead of it, as the next release.
+export const NPM_PACKAGE = Object.freeze({ name: '@agentward/mcp', version: '1.0.0', url: 'https://www.npmjs.com/package/@agentward/mcp' })
 export const NPX_CONFIG = `{ "mcpServers": { "agent-ward": { "command": "npx", "args": ["-y", "${NPM_PACKAGE.name}"] } } }`
 const SUMMARY = 'A read-only pre-trade check for AI agents on Solana. Before a swap it compares the Jupiter quote for the exact size with the CoinGecko market price, the deepest dollar pool and the token mint, and answers go, no_go, block or unknown with the reasons. max_safe_size finds the largest size that answers go.'
 

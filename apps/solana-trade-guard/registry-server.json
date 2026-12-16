@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Coconatrm/agent-ward",
+  "title": "Agent Ward",
+  "description": "Pre-trade check for Solana swaps: quote vs CoinGecko price, pool and mint; largest safe size.",
+  "version": "1.3.0",
+  "websiteUrl": "https://agentward.trade",
+  "repository": {
+    "url": "https://github.com/Coconatrm/agent-ward",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agentward.trade/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@agentward/mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AGENT_WARD_URL",
+          "description": "Optional: another Agent Ward MCP endpoint (https, or http on localhost). Default https://agentward.trade/mcp.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

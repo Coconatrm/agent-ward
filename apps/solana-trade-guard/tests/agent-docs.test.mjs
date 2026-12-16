@@ -76,10 +76,20 @@ console.log('max_safe_size outcomes are not verdicts')
 console.log('the npm stdio bridge')
 {
   const pkg = JSON.parse(fs.readFileSync(new URL('../npm/package.json', import.meta.url), 'utf8'))
-  check('the docs name the package the npm directory publishes', NPM_PACKAGE.name === pkg.name && NPM_PACKAGE.version === pkg.version, pkg.name + '@' + pkg.version)
-  check('the package carries the registry name the card uses', pkg.mcpName === serverCard().name)
-  const npmEntry = serverCard().packages?.[0]
-  check('the server card lists it as an npm stdio package', serverCard().packages.length === 1 && npmEntry.registryType === 'npm' && npmEntry.identifier === pkg.name && npmEntry.version === pkg.version && npmEntry.transport.type === 'stdio')
+  // The MCP Registry entry: a copy of the public repo's root server.json (Coconatrm/agent-ward), kept beside the code.
+  const registry = JSON.parse(fs.readFileSync(new URL('../registry-server.json', import.meta.url), 'utf8'))
+  const card = serverCard(), npmEntry = card.packages?.[0], listed = registry.packages?.[0]
+  const semver = (v) => String(v).split('.').map(Number)
+  const notBehind = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return true }
+  check('the card names the npm version the registry entry lists (the one on npm)', NPM_PACKAGE.version === listed?.version && npmEntry.version === listed?.version, `${NPM_PACKAGE.version} vs ${listed?.version}`)
+  check('npm/package.json is that version or the next release, never behind', NPM_PACKAGE.name === pkg.name && notBehind(pkg.version, NPM_PACKAGE.version), pkg.name + '@' + pkg.version)
+  check('the registry entry and the card agree on name, version, remote and package', registry.name === card.name && registry.version === SERVER_VERSION && registry.remotes?.[0]?.url === card.remotes[0].url && listed?.identifier === pkg.name && listed?.registryType === 'npm' && listed?.transport?.type === 'stdio')
+  // In the public repo the registry reads the root server.json: it must be this file.
+  const root = new URL('../../../server.json', import.meta.url)
+  let rootEntry = null; try { rootEntry = JSON.parse(fs.readFileSync(root, 'utf8')) } catch {}
+  if (rootEntry?.name === registry.name) check('the root server.json is the registry entry kept here', JSON.stringify(rootEntry) === JSON.stringify(registry))
+  check('the package carries the registry name the card uses', pkg.mcpName === card.name)
+  check('the server card lists it as an npm stdio package', card.packages.length === 1 && npmEntry.registryType === 'npm' && npmEntry.identifier === pkg.name && npmEntry.transport.type === 'stdio')
   const npx = 'npx -y @agentward/mcp'
   check('llms.txt gives the npx line', llmsTxt().includes(npx))
   check('/docs gives the npx line and the mcp.json for it', docsPageHtml().includes(npx) && docsPageHtml().includes('&quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;@agentward/mcp&quot;]'))
