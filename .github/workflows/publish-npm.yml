@@ -1,0 +1,40 @@
+name: Publish @agentward/mcp to npm
+# Run by hand after bumping apps/solana-trade-guard/npm/package.json. npm trusted publishing: GitHub OIDC proves this
+# workflow in this repository is publishing; no npm token is stored anywhere. Provenance is attached to the release.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/solana-trade-guard/npm
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: npm 11.5.1 or later (trusted publishing)
+        run: |
+          npm --version
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)" || npm install -g npm@11
+      - name: Test the bridge against a local server
+        working-directory: .
+        run: node apps/solana-trade-guard/tests/npm-mcp.test.mjs
+      - name: Refuse a version that is already on npm
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@agentward/mcp@$version" version >/dev/null 2>&1; then echo "@agentward/mcp@$version is already published; bump the version"; exit 1; fi
+      - name: Show the tarball
+        run: npm pack --dry-run
+      - name: Publish
+        run: npm publish --provenance --access public
