@@ -102,7 +102,7 @@ from USDC, so a buy dry run needs USDC (and SOL for the fee) on that wallet. A f
 cause in plain words: no SOL for the fee (`InvalidAccountForFee`, `InsufficientFundsForFee`), or not enough of the
 token it would pay with (`InstructionError` with `Custom: 1`); any other error is named as Solana returned it.
 
-## The largest safe size
+## The largest size within the limits
 
 `max_safe_size` answers "how much can I trade?" with check_trade's own code, so the two cannot disagree on the data
 they saw. It starts at 2% of the deepest dollar pool (above that, `check_trade` always blocks), steps down by tens
